@@ -23,7 +23,7 @@
    item.resolveLoaded();resolve();
   },{once:true}));
   item.loaded=new Promise(resolve=>{item.resolveLoaded=resolve;});records.set(index,item);const embedded=index===0?document.getElementById('opening-document')?.textContent:null;
-  if(embedded){try{frame.srcdoc=JSON.parse(embedded);}catch{frame.src=scenes[index].file+'?v=9f48def54b0d';}}else frame.src=scenes[index].file+'?v=9f48def54b0d';host.append(frame);return item;
+  if(embedded){try{frame.srcdoc=JSON.parse(embedded);}catch{frame.src=scenes[index].file+'?v=645e6cc6023c';}}else frame.src=scenes[index].file+'?v=645e6cc6023c';host.append(frame);return item;
  }
  function navigationState(){
   const item=records.get(current);if(!item)return;
@@ -45,13 +45,9 @@
   current=index;previous.disabled=next.disabled=false;navigationState();status.textContent=scenes[index].title;
   if(scenes[index].file==='toast-preview.html'&&person)item.frame.contentWindow.postMessage({type:'journey:person',person},location.origin);
   item.frame.contentWindow.postMessage({type:'journey:activate'},location.origin);
-  // Let visible artwork finish before a hidden page competes for bandwidth.
-  // Only a known fast connection opts into background scene downloads.
-  // WeChat/Safari often expose no connection estimate.
-  const connection=typeof navigator==='undefined'?null:navigator.connection;
-  if(index+1<scenes.length&&connection?.effectiveType==='4g'&&!connection.saveData){
-   item.resourcesLoaded.then(()=>setTimeout(()=>{if(token===navigation&&current===index)record(index+1);},500));
-  }
+  // Connection type does not predict bandwidth in WeChat. Load later chapters
+  // only after deliberate navigation or the existing camera completion milestone.
+  if(index>0)document.documentElement?.classList.add('journey-started');
  }
  addEventListener('message',event=>{
   if(event.origin!==location.origin||!event.data||event.data.channel!=='birthday-journey')return;
