@@ -65,16 +65,16 @@
    }
    if(token!==generation)return;
    collected.add(prizeIndex);tickets[prizeIndex].classList.add('is-latest');
-   globalThis.BirthdaySound?.play('win');state='won';dialog.classList.add('won');resetButton.hidden=false;continueButton.hidden=false;message.textContent=prizes[prizeIndex];status.textContent=details[prizeIndex];resetButton.focus({preventScroll:true});
+   globalThis.BirthdaySound?.play('win');state='won';angle=0;lever.disabled=false;dialog.classList.add('won');resetButton.hidden=false;continueButton.hidden=false;message.textContent=prizes[prizeIndex];status.textContent=details[prizeIndex];lever.focus({preventScroll:true});
    document.dispatchEvent(new Event('scene:complete'));
   }catch{if(token===generation)reset();}
  }
- lever.addEventListener('pointerdown',e=>{if(state!=='ready'||e.button!==0)return;drag={id:e.pointerId,y:e.clientY,moved:false};state='pulling';lever.setPointerCapture(e.pointerId)});
+ lever.addEventListener('pointerdown',e=>{if(e.button!==0||!['ready','won'].includes(state))return;if(state==='won')reset();drag={id:e.pointerId,y:e.clientY,moved:false};state='pulling';lever.setPointerCapture(e.pointerId)});
  lever.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;const dy=e.clientY-drag.y;if(Math.abs(dy)>5)drag.moved=true;angle=Math.max(0,Math.min(38,dy/(machine.clientHeight*.17)*38));lever.style.transform=`rotate(${angle}deg)`});
  lever.addEventListener('pointerup',e=>{if(!drag||drag.id!==e.pointerId)return;const moved=drag.moved;release();if(!moved){state='ready';return;}if(angle>=21)spin();else springBack()});
  lever.addEventListener('pointercancel',()=>{if(drag)springBack()});lever.addEventListener('lostpointercapture',()=>{if(drag)springBack()});
- lever.addEventListener('click',()=>{if(state==='ready')spin()});
- resetButton.addEventListener('click',()=>{reset();spin();});
+ lever.addEventListener('click',()=>{if(state==='won')reset();if(state==='ready')spin()});
+ resetButton.addEventListener('click',()=>{if(!['ready','won'].includes(state))return;reset();spin();});
  continueButton.addEventListener('click',()=>{
   if(!['ready','won'].includes(state)||collected.size===0||!dialog.open)return;
   cancel();dialog.close();
