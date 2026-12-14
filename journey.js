@@ -23,7 +23,7 @@
    item.resolveLoaded();resolve();
   },{once:true}));
   item.loaded=new Promise(resolve=>{item.resolveLoaded=resolve;});records.set(index,item);const embedded=index===0?document.getElementById('opening-document')?.textContent:null;
-  if(embedded){try{frame.srcdoc=JSON.parse(embedded);}catch{frame.src=scenes[index].file+'?v=645e6cc6023c';}}else frame.src=scenes[index].file+'?v=645e6cc6023c';host.append(frame);return item;
+  if(embedded){try{frame.srcdoc=JSON.parse(embedded);}catch{frame.src=scenes[index].file+'?v=mobile-20261214';}}else frame.src=scenes[index].file+'?v=mobile-20261214';host.append(frame);return item;
  }
  function navigationState(){
   const item=records.get(current);if(!item)return;
@@ -54,6 +54,11 @@
   const entry=[...records].find(([,item])=>item.frame.contentWindow===event.source);if(!entry)return;
   const [index,item]=entry;
   if(event.data.type==='loaded'){item.resolveLoaded();return;}
+  // Begin the next page only after the visitor deliberately tears the gift.
+  if(event.data.type==='prepare-next'){
+   if(index===0&&current===0&&pendingIndex===null){globalThis.BirthdaySound?.prioritizeScene?.(true);record(1);}
+   return;
+  }
   if(event.data.type==='next'){if(index===current&&item.ready&&!item.modal&&pendingIndex===null)show(current+1);return;}
   if(event.data.type==='complete'){
    item.ready=true;

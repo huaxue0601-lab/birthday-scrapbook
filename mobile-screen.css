@@ -1,0 +1,161 @@
+/* Compact phone chapters: give artwork the remaining space, keep controls readable. */
+@media (max-width:700px) and (orientation:portrait) {
+ html.camera-page,html.childhood-page,html.wish-page,
+ html:has(.birthday-scene),html:has(.gift-scene),html:has(body[data-scene="film"]) {height:100%;overflow-y:hidden!important}
+ html.camera-page body,html.childhood-page body,html.wish-page body,
+ body:has(.birthday-scene),body:has(.gift-scene),body[data-scene="film"] {height:100%;min-height:0;overflow:hidden}
+ .bi-th {margin-top:3px!important}
+
+ .birthday-scene {height:100dvh!important;min-height:0!important;padding:6px 7% 10px;gap:5px;display:grid;grid-template-rows:auto minmax(0,1fr) auto;justify-items:center}
+ .birthday-scene .birthday-banner {height:48px;width:210px;min-height:0}
+ .birthday-scene .birthday-flags {height:25px}
+ .birthday-scene .birthday-flags i {height:21px}
+ .birthday-scene .birthday-banner p {font-size:12px;margin:2px 0}
+ .birthday-scene .birthday-collage {height:100%!important;max-height:39dvh;min-height:0;width:auto;max-width:75vw;aspect-ratio:480/610}
+ .birthday-scene .birthday-words {width:100%;text-align:center}
+ .birthday-scene .birthday-words h1 {font-size:22px;line-height:1.3;margin:2px 0 6px;letter-spacing:1px}
+ .birthday-scene .birthday-words>p {font-size:16px;line-height:1.35;margin:5px 0}
+ .birthday-scene .birthday-words .birthday-note {font-size:14px;margin:5px 0 0}
+ .birthday-scene .birthday-words .bi-th {font-size:12px!important;line-height:1.35!important}
+ .birthday-scene .standalone-next {position:absolute;bottom:5px;right:6%}
+ html:not(.in-journey) .birthday-scene {padding-bottom:56px}
+
+ body[data-scene="camera"] {--photo-width:min(35vw,26dvh)}
+ body[data-scene="camera"] .stage {height:100dvh;min-height:0;padding:10px 6%;gap:6px;overflow:hidden}
+ body[data-scene="camera"] .words {font-size:18px;line-height:1.35}
+ body[data-scene="camera"] .words p {margin:0}
+ body[data-scene="camera"] .words p+p {font-size:14px;margin-top:4px}
+ body[data-scene="camera"] .words .bi-th {font-size:12px!important;line-height:1.3!important}
+ body[data-scene="camera"] .camera-composition {flex:1 1 0;min-height:120px;height:auto;margin:0}
+ body[data-scene="camera"] .camera {width:min(36vw,25dvh);min-width:0;right:0;top:0}
+ body[data-scene="camera"] .eject {top:36%;left:58%}
+ body[data-scene="camera"] .landed .eject {top:56%;left:32%}
+ body[data-scene="camera"] .accessories {padding:0;flex:none}
+ body[data-scene="camera"] .accessory-caption {font-size:14px;line-height:1.3;margin:0 0 4px;text-align:center}
+ body[data-scene="camera"] .accessory-caption .bi-th {font-size:11px!important;line-height:1.3!important}
+ body[data-scene="camera"] .accessory-options {gap:12px}
+ body[data-scene="camera"] .accessory-group {gap:5px;padding:0}
+ body[data-scene="camera"] .accessory-choice {width:48px;height:48px}
+ body[data-scene="camera"] .accessories legend {font-size:12px}
+ body[data-scene="camera"] .accessories legend .bi-th {font-size:11px!important}
+ body[data-scene="camera"] .accessory-note {font-size:11px;line-height:1.3;margin:4px 0;text-align:center}
+ body[data-scene="camera"] .accessory-note .bi-th {font-size:11px!important;line-height:1.3!important}
+ body[data-scene="camera"] .clear-accessories {font-size:12px;min-height:44px;padding:3px 8px}
+ /* This duplicates the visible action hint; keep announcements for screen readers. */
+ body[data-scene="camera"] .quiet {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
+
+ body[data-scene="film"] .stage {height:100dvh;min-height:0;position:relative}
+ body[data-scene="film"] h1 {top:12px;left:6%;right:6%;font-size:22px}
+ body[data-scene="film"] .caption {top:21%;bottom:auto;left:6%;font-size:16px}
+ body[data-scene="film"] .film-assembly {top:36%;left:14px;right:14px}
+ html.in-journey body[data-scene="film"] .status {bottom:66px;left:6%;right:6%;font-size:12px;line-height:1.3}
+ html.in-journey body[data-scene="film"] .status .bi-th {font-size:11px!important;line-height:1.3!important}
+ html.in-journey body[data-scene="film"] .controls {bottom:8px;left:5%;right:5%;gap:7px}
+ body[data-scene="film"] .controls button {min-width:44px;min-height:44px}
+ body[data-scene="film"] .controls .hint {font-size:13px}
+
+ #scratch[open],#slot[open] {display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;align-items:stretch;justify-content:normal;gap:6px;padding:12px 18px;overflow:hidden;height:100dvh}
+ #scratch .scratch-heading,#slot .slot-heading {font-size:17px!important;margin:0 34px 0 0;line-height:1.3}
+ #scratch .scratch-heading .bi-th,#slot .slot-heading .bi-th {font-size:12px!important;line-height:1.3!important}
+ #scratch .scratch-layout {height:100%;min-height:0;padding:0;display:grid;place-items:center}
+ #scratch .scratch-card {width:min(72vw,280px,calc((100dvh - 225px)*1089/1705));max-height:100%;margin:0;flex:none}
+ #scratch .scratch-hint {font-size:14px;line-height:1.35}
+ #scratch .scratch-hint p {margin:2px 0}
+ #scratch .scratch-hint .bi-th {font-size:11px!important;line-height:1.3!important;margin-top:2px!important}
+ #scratch .scratch-hint .scratch-count {font-size:12px!important;margin-top:4px}
+ #scratch .scratch-footer,#slot .slot-footer {min-height:44px;gap:15px}
+ #scratch .scratch-footer button,#slot .slot-footer button {min-height:44px;padding:3px 5px;font-size:13px!important}
+ #scratch .scratch-footer .bi-th,#slot .slot-footer .bi-th {font-size:11px!important;line-height:1.3!important}
+ #scratch .scratch-bunting {width:55px;top:54px;right:12px}
+ #scratch .scratch-prize {gap:5px;padding:5% 3%;justify-content:center}
+ #scratch .scratch-prize .bi-zh {writing-mode:horizontal-tb;font-size:clamp(13px,4.8cqw,17px)!important;line-height:1.3!important;letter-spacing:0!important}
+ #scratch .scratch-prize .bi-th {font-size:clamp(10px,3.8cqw,12px)!important;line-height:1.25!important}
+ /* Keep the celebration stamp above the three revealed wishes. */
+ #scratch .scratch-stamp {left:23%;top:30%;width:54%;aspect-ratio:3}
+ #scratch .scratch-stamp strong {font-size:6cqw}
+ #scratch .scratch-stamp .bi-th {font-size:10px!important;line-height:1!important;margin:0!important}
+ #slot[open] {grid-template-rows:auto minmax(0,1fr) auto auto auto}
+ #slot .slot-art {height:100%;min-height:0;flex:1}
+ #slot .slot-machine {left:0;top:10px;width:min(36vw,calc((100dvh - 245px)*953/1798));min-width:85px;transform:none}
+ #slot .slot-rewards {left:45%;right:0;top:20px;bottom:0;height:auto;gap:8px;justify-content:center}
+ #slot .slot-ticket {width:100%;max-width:210px;flex:0 1 auto;min-height:0}
+ #slot .slot-ticket img {max-height:100%;object-fit:contain}
+ #slot .slot-ticket-copy .bi-zh {font-size:13px!important}
+ #slot .slot-ticket-copy .bi-th {font-size:10px!important}
+ #slot .slot-message {font-size:15px;line-height:1.35;margin:0}
+ #slot .slot-status {font-size:12px;line-height:1.35;margin:0}
+ #slot .slot-status .bi-th,#slot .slot-message .bi-th {font-size:11px!important;line-height:1.3!important}
+ #slot .slot-win-stamp {right:0;top:-22px;width:36px;height:36px;font-size:13px}
+ #slot .slot-footer #continue-slot {font-size:13px!important}
+
+ .childhood-scene {height:100dvh!important;min-height:0!important;padding:12px 6%;gap:7px;overflow:hidden}
+ .childhood-scene .chapter {font-size:16px;line-height:1.3}
+ .childhood-scene .chapter .bi-th {font-size:12px!important;line-height:1.3!important}
+ .childhood-scene:not(.lockscreen) .keepsake {height:auto;min-height:0;flex:1 1 0;width:min(58vw,240px);margin:0}
+ .childhood-scene:not(.lockscreen) .collage {width:min(112%,38dvh);bottom:23%}
+ .childhood-scene.lockscreen .keepsake {height:calc(100dvh - 165px);min-height:0;max-height:66dvh;width:auto;flex:none;aspect-ratio:9/19.5;margin:0}
+ .childhood-scene .words {font-size:15px;line-height:1.3;flex:none}
+ .childhood-scene .words .bi-th {font-size:12px!important;line-height:1.3!important}
+ .childhood-scene .assembly-hint {font-size:13px;line-height:1.3;flex:none}
+ .childhood-scene .assembly-hint .bi-th {font-size:11px!important;line-height:1.3!important}
+ .childhood-scene .scene-actions {margin:0;gap:10px}
+ .childhood-scene .scene-actions button {min-height:44px;font-size:13px;padding:4px}
+ .childhood-scene .standalone-wish {position:absolute;bottom:5px}
+ html:not(.in-journey) .childhood-scene {padding-bottom:55px}
+
+ html.wish-page .wish-scene,html.in-journey.wish-page .wish-scene,
+ html.in-journey.wish-page .wish-scene.lit,html.in-journey.wish-page .wish-scene.finished {height:100dvh!important;min-height:0!important}
+ html.wish-page .wish-scene header {top:12px}
+ html.wish-page .wish-scene h1 {font-size:19px}
+ html.wish-page .wish-scene .arena,html.wish-page .wish-scene.started .arena {top:20px;bottom:72px}
+ html.wish-page .wish-scene.ready .arena {top:15px;bottom:70px}
+ html.wish-page .wish-scene.lit .arena,html.wish-page .wish-scene.finished .arena {top:12px;bottom:172px!important}
+ html.wish-page .wish-scene .actions {bottom:8px;gap:6px 14px}
+ html.wish-page .wish-scene .actions button {font-size:13px;min-height:44px;padding:4px}
+ html.wish-page .wish-scene .wish-copy {bottom:72px}
+ html.wish-page .wish-scene .wish-copy p {font-size:19px;margin-bottom:4px}
+ html.wish-page .wish-scene .wish-copy .bi-th {font-size:12px!important;line-height:1.35!important}
+
+ .gift-scene {height:100dvh!important;min-height:0!important;overflow:hidden;padding:0}
+ .gift-scene .gift-layout {position:absolute;inset:12px 7% 55px;gap:9px;display:flex;flex-direction:column;justify-content:center}
+ .gift-scene .gift {width:min(38vw,24dvh)}
+ .gift-scene .gift-hint {margin:5px 0 0;font-size:12px}
+ .gift-scene .letter-column {flex:0 1 auto;min-height:0;padding:0}
+ .gift-scene .greeting h1 {font-size:21px;line-height:1.4}
+ .gift-scene .greeting .ding {font-size:15px;margin:0 0 4px}
+ .gift-scene .greeting .invitation {font-size:14px;margin:5px 0}
+ .gift-scene.revealed .gift-layout {position:absolute;inset:12px 7% 60px;display:grid;grid-template-columns:minmax(60px,.6fr) minmax(0,1.7fr);gap:10px;align-items:center}
+ .gift-scene.revealed .gift {width:100%;max-width:110px}
+ .gift-scene.revealed .letter-column {width:100%;justify-content:center;padding:0}
+ .gift-scene.revealed .greeting h1 {font-size:18px}
+ .gift-scene.revealed .greeting .bi-th {font-size:12px!important}
+ .gift-scene.revealed .letter-pocket {margin-top:14px}
+ .gift-scene.revealed .letter {height:min(32dvh,190px);min-height:100px;aspect-ratio:auto;padding:15px 12px}
+ .gift-scene .read-link {font-size:13px;margin:8px 0 0;min-height:44px}
+ .gift-scene .closing {position:absolute;inset:auto 5% 12px;margin:0;font-size:15px}
+ .gift-scene .closing .bi-th {font-size:12px!important}
+ #letter-dialog {max-height:96dvh;padding:22px 12px 10px}
+ #letter-dialog .enlarged-paper {height:min(60dvh,410px);min-height:0;padding:24px 18px}
+ #letter-dialog .close-letter {margin-top:15px;padding:8px 14px;min-height:44px}
+
+ .bilingual #memory {height:96dvh;max-height:96dvh;overflow:hidden}
+ .bilingual #memory .paper-card {height:100%;min-height:0;padding:30px 14px 10px;gap:6px}
+ .bilingual #memory .memory-words {flex:none}
+ .bilingual #memory .memory-words h1 {font-size:23px;margin:3px 0}
+ .bilingual #memory .memory-words h1 .bi-th {font-size:15px!important}
+ .bilingual #memory .memory-words .subtitle,.bilingual #memory .memory-words .small-copy {font-size:14px;margin:5px 0}
+ .bilingual #memory .photos {height:calc(100dvh - 320px);min-height:110px;max-height:230px;flex:1 1 0;margin:0}
+ .bilingual #memory .polaroid {width:min(45%,24dvh)}
+ .bilingual #memory .spread .photos {height:auto;min-height:0;max-height:none;flex:1 1 0;grid-template-rows:repeat(2,minmax(0,1fr));gap:14px 20px;padding:6px}
+ .bilingual #memory .spread .polaroid {height:100%;width:auto;max-width:100%}
+ .bilingual #memory .photo-help,.bilingual #memory .card-caption {font-size:12px;line-height:1.25}
+ .bilingual #memory .photo-help .bi-th,.bilingual #memory .card-caption .bi-th {font-size:11px!important;line-height:1.25!important}
+ .bilingual #memory #gather-photos {min-height:44px;padding:4px 10px}
+}
+.slot-ticket.is-latest {filter:drop-shadow(0 0 5px #b0694870)}
+/* An exceptionally short window or enlarged system text remains accessible. */
+@media (max-width:700px) and (max-height:420px) and (orientation:portrait) {
+ html.camera-page,html.childhood-page {overflow-y:auto!important}
+ body[data-scene="camera"] .stage,.childhood-scene {height:auto!important;min-height:420px!important;overflow:visible}
+ #scratch[open],#slot[open] {overflow-y:auto;min-height:0}
+}

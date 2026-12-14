@@ -1,9 +1,13 @@
 (() => {
- const prizes=['鲜花一束','口红一支','心选大餐一顿'];
- const voucherIds=['birthday-26-flowers','birthday-26-lipstick','birthday-26-dinner'];
- const storageKey='birthday-26-issued-vouchers';
- let earned=[];try{const saved=JSON.parse(localStorage.getItem(storageKey)||'[]');if(Array.isArray(saved))earned=saved.filter(id=>voucherIds.includes(id));}catch{}
- function rememberVouchers(){earned=[...new Set([...earned,...voucherIds])];try{localStorage.setItem(storageKey,JSON.stringify(earned));}catch{}}
+ const prizes=['奶茶一杯','小蛋糕一份','心选大餐一顿'];
+ // The visible collection grows one ticket at a time. No redemption rules.
+ const collected=new Set();
+ const details=['口味你选，我来买单。','今天的甜，给你加一份。','想吃什么，我们就去吃什么。'];
+ function drawPrize(){
+  const remaining=prizes.map((_,i)=>i).filter(i=>!collected.has(i));
+  const pool=remaining.length?remaining:prizes.map((_,i)=>i);
+  return pool[Math.floor(Math.random()*pool.length)];
+ }
  const windows=[{x:162,y:740,w:157,h:359},{x:346,y:740,w:162,h:359},{x:536,y:740,w:163,h:359}];
  const symbols=['gold','red','sage','blue','gold','sage','red','blue','gold','red','sage','blue','gold','sage','red','blue','gold','red','sage'];
  const standalone=document.body.hasAttribute('data-slot-standalone'),reduce=matchMedia('(prefers-reduced-motion: reduce)');
@@ -16,8 +20,8 @@
  ${windows.map((r,i)=>`<div class="slot-reel" style="left:${r.x/953*100}%;top:${r.y/1798*100}%;width:${r.w/953*100}%;height:${r.h/1798*100}%" aria-hidden="true"><div class="slot-reel-track">${symbols.map(color=>`<span class="slot-symbol"><img loading="lazy" src="asset-slot-machine-heart-${color}.png" alt=""></span>`).join('')}</div></div>`).join('')}
  <div class="slot-panel-copy" aria-hidden="true">TAKE THE RISK<br>OR LOSE<br>THE CHANCE</div>
  <button class="slot-lever" aria-label="拉下红色手柄，让爱心转起来" aria-describedby="slot-status"><img loading="lazy" src="asset-slot-machine-lever.webp?v=feabcea988" alt="" draggable="false"></button><span class="slot-mouth"></span></div>
- <div class="slot-rewards">${prizes.map((_,i)=>`<figure class="slot-ticket" aria-label="第${i+1}张奖券" aria-hidden="true"><img loading="lazy" src="asset-reward-tickets-ticket-0${i+1}.webp" alt=""><span class="slot-ticket-copy"></span><small class="voucher-number" data-no-translate>26-${String(i+1).padStart(2,'0')}</small></figure>`).join('')}<div class="slot-win-stamp" aria-hidden="true">中奖</div></div>
- </div><p class="slot-message">拉一下，看看今天的好运。</p><p class="slot-status" id="slot-status" role="status">向下拉动红色手柄，也可以点击。</p><div class="slot-footer"><button id="reset-slot" hidden>再拉一次 ↻</button><button id="continue-slot" hidden>收好奖券，继续 →</button></div>`;
+ <div class="slot-rewards">${prizes.map((_,i)=>`<figure class="slot-ticket" aria-label="第${i+1}张奖券" aria-hidden="true"><img loading="lazy" src="asset-reward-tickets-ticket-0${i+1}.webp" alt=""><span class="slot-ticket-copy"></span></figure>`).join('')}<div class="slot-win-stamp" aria-hidden="true">中奖</div></div>
+ </div><p class="slot-message">拉一下，看看今天的好运。</p><p class="slot-status" id="slot-status" role="status">向下拉动红色手柄，也可以点击。</p><div class="slot-footer"><button id="reset-slot" hidden>再摇一次 ↻</button><button id="continue-slot" hidden>带上快乐，继续 →</button></div>`;
  document.body.append(dialog);
  const machine=dialog.querySelector('.slot-machine'),lever=dialog.querySelector('.slot-lever'),tracks=[...dialog.querySelectorAll('.slot-reel-track')],tickets=[...dialog.querySelectorAll('.slot-ticket')],resetButton=dialog.querySelector('#reset-slot'),continueButton=dialog.querySelector('#continue-slot'),message=dialog.querySelector('.slot-message'),status=dialog.querySelector('#slot-status');
  tickets.forEach((t,i)=>t.querySelector('.slot-ticket-copy').textContent=prizes[i]);
@@ -33,7 +37,7 @@
  }
  function reset(){
   cancel();state='ready';angle=0;dialog.classList.remove('won');lever.disabled=false;lever.style.transform='rotate(0deg)';resetButton.hidden=true;continueButton.hidden=true;
-  tracks.forEach(t=>t.style.transform='translateY(0%)');tickets.forEach(t=>{t.classList.remove('is-issued');t.style.opacity='0';t.style.transform='';t.setAttribute('aria-hidden','true')});
+  tracks.forEach(t=>t.style.transform='translateY(0%)');tickets.forEach((t,i)=>{const issued=collected.has(i);t.classList.toggle('is-issued',issued);t.classList.remove('is-latest');t.style.opacity=issued?'1':'0';t.style.transform=issued?`rotate(${[-4,2,-2][i]}deg)`:'';t.setAttribute('aria-hidden',String(!issued))});continueButton.hidden=collected.size===0;
   message.textContent='拉一下，看看今天的好运。';status.textContent='向下拉动红色手柄，也可以点击。';
  }
  async function springBack(){
@@ -48,16 +52,20 @@
    const leverReturn=motion(lever,[{transform:'rotate(38deg)'},{transform:'rotate(0deg)'}],480);
    const reels=tracks.map((track,i)=>motion(track,[{transform:'translateY(0%)'},{transform:'translateY(-533.333333%)'}],1800+i*430).then(()=>{if(token===generation){globalThis.BirthdaySound?.play('reelstop');status.textContent=`${i+1} 个爱心停好了。`;}}));
    await Promise.all([leverReturn,...reels]);if(token!==generation)return;
-   globalThis.BirthdaySound?.end?.('reels');state='issuing';status.textContent='三个爱心！小奖券正在出来。';
-   for(let i=0;i<tickets.length;i++){
+   globalThis.BirthdaySound?.end?.('reels');state='issuing';status.textContent='叮！一张小惊喜正在出来。';
+   const prizeIndex=drawPrize();
+   {
+    const i=prizeIndex;
     if(token!==generation)return;
+    tickets.forEach(t=>t.classList.remove('is-latest'));
     const ticket=tickets[i],r=ticket.getBoundingClientRect(),mouth=dialog.querySelector('.slot-mouth').getBoundingClientRect();
     const dx=mouth.left+mouth.width/2-r.left-r.width/2,dy=mouth.top+mouth.height/2-r.top-r.height/2;
     globalThis.BirthdaySound?.play('voucher');ticket.classList.add('is-issued');ticket.setAttribute('aria-hidden','false');
     await motion(ticket,[{transform:`translate(${dx}px,${dy}px) scale(.18) rotate(-12deg)`,opacity:0},{opacity:1,offset:.2},{transform:`translate(0,0) scale(1) rotate(${[-4,2,-2][i]}deg)`,opacity:1}],680);
    }
    if(token!==generation)return;
-   rememberVouchers();globalThis.BirthdaySound?.play('win');state='won';dialog.classList.add('won');resetButton.hidden=false;continueButton.hidden=false;message.textContent='截图发给我，领取你的礼物。';status.textContent='每券限兑一次，重玩不叠加。';continueButton.focus({preventScroll:true});
+   collected.add(prizeIndex);tickets[prizeIndex].classList.add('is-latest');
+   globalThis.BirthdaySound?.play('win');state='won';dialog.classList.add('won');resetButton.hidden=false;continueButton.hidden=false;message.textContent=prizes[prizeIndex];status.textContent=details[prizeIndex];resetButton.focus({preventScroll:true});
    document.dispatchEvent(new Event('scene:complete'));
   }catch{if(token===generation)reset();}
  }
@@ -66,9 +74,9 @@
  lever.addEventListener('pointerup',e=>{if(!drag||drag.id!==e.pointerId)return;const moved=drag.moved;release();if(!moved){state='ready';return;}if(angle>=21)spin();else springBack()});
  lever.addEventListener('pointercancel',()=>{if(drag)springBack()});lever.addEventListener('lostpointercapture',()=>{if(drag)springBack()});
  lever.addEventListener('click',()=>{if(state==='ready')spin()});
- resetButton.addEventListener('click',()=>{reset();lever.focus({preventScroll:true})});
+ resetButton.addEventListener('click',()=>{reset();spin();});
  continueButton.addEventListener('click',()=>{
-  if(state!=='won'||!dialog.open)return;
+  if(!['ready','won'].includes(state)||collected.size===0||!dialog.open)return;
   cancel();dialog.close();
   if(parent===window){location.href='childhood-preview.html';return;}
   document.dispatchEvent(new Event('scene:next'));

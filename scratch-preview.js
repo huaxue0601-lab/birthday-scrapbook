@@ -1,6 +1,6 @@
 (() => {
- const prizes=['奶茶一杯','小蛋糕一份','夜宵一顿'];
- const details=['口味你选，我来买单。','今天的甜，给你加一份。','想吃什么，发给我就好。'];
+ const prizes=['练哪儿哪儿有型','美貌偷偷开挂','压力自动下线'];
+ const details=['每一滴汗，都偷偷变成喜欢的线条。','今天已经很好看，明天还要偷偷加分。','学习工作降难度，开心生活加速度。'];
  const windows=[{x:77,y:720,width:285,height:875},{x:408,y:720,width:280,height:875},{x:733,y:720,width:279,height:875}];
  const standalone=document.body.hasAttribute('data-scratch-standalone');
  const dialog=document.createElement('dialog');dialog.id='scratch';dialog.setAttribute('aria-label','三栏刮刮乐');
@@ -50,9 +50,9 @@
   instruction.textContent=details[slot.index];
   const count=slots.filter(s=>s.done).length;status.textContent=`已刮开 ${count} / 3 栏`;
   if(count===3){
-   instruction.textContent='截图发给我，领取你的礼物。';
+   instruction.textContent='三份好运，统统归你。';
    clearTimeout(stampTimer);stampTimer=setTimeout(()=>{
-    card.classList.add('is-complete');globalThis.BirthdaySound?.play('win');reset.hidden=false;nextSlot.hidden=false;status.textContent='每券限兑一次，重玩不叠加。';
+    card.classList.add('is-complete');globalThis.BirthdaySound?.play('win');reset.hidden=false;nextSlot.hidden=false;status.textContent='新的一岁，快乐加倍。';
    },matchMedia('(prefers-reduced-motion: reduce)').matches?0:420);
   }
  }
