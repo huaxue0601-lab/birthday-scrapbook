@@ -1,0 +1,46 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#eee8dc"><meta name="color-scheme" content="light"><title>送给 piu 的礼物</title><style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden}body{background:#ede7dc}.world{position:absolute;inset:0;overflow:hidden;background:#ede7dc none repeat}.half{position:absolute;inset:0;background:#b3a08a none center/cover;transition:transform 1.7s cubic-bezier(.42,.03,.25,1),filter 1.4s;will-change:transform}.stage{position:absolute;left:50%;top:50%;width:1600px;height:900px;transform:translate(-50%,-50%) scale(var(--scale,1));transform-origin:center}.left{clip-path:polygon(0 0,50% 0,49.3% 8%,50.4% 14%,49.4% 21%,50.6% 27%,49.6% 33%,50.3% 40%,49.3% 46%,50.4% 53%,49.5% 60%,50.5% 67%,49.3% 74%,50.4% 82%,49.4% 90%,50% 100%,0 100%)}.right{clip-path:polygon(50% 0,100% 0,100% 100%,50% 100%,49.4% 90%,50.4% 82%,49.3% 74%,50.5% 67%,49.5% 60%,50.4% 53%,49.3% 46%,50.3% 40%,49.6% 33%,50.6% 27%,49.4% 21%,50.4% 14%,49.3% 8%)}.ticket{position:absolute;left:380px;top:10px;width:840px;height:880px;transform:rotate(4deg);transform-origin:center}.ticket img{position:absolute;display:block;pointer-events:none;user-select:none}.ticket-art{inset:0;width:840px;height:880px}.paper{left:155px;top:80px;width:485px;height:720px;filter:drop-shadow(3px 6px 5px #392c2425)}.ink{inset:0;width:840px;height:880px;mix-blend-mode:multiply}.horizontal{left:116px;top:268px;width:550px;height:26px;filter:drop-shadow(0 1px 1px #40332b30)}.vertical{left:501px;top:49px;width:43px;height:760px;filter:drop-shadow(1px 0 1px #40332b30)}.bow{left:331px;top:166px;width:495px;height:360px;filter:drop-shadow(1px 2px 1px #40332b20)}.flags{position:absolute;right:30px;top:2px;display:flex;gap:9px;transform:rotate(1deg);border-top:1px solid #ecddc7}.flags i{display:block;width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;border-top:20px solid #eee2d0}.flags i:nth-child(5n+1){border-top-color:#b27168}.controls{pointer-events:none}.hit{position:absolute;left:530px;top:90px;width:550px;height:730px;cursor:pointer;border:0;background:none;pointer-events:auto}.hit:focus-visible{outline:2px dashed #f3e8d3;outline-offset:12px}.opened .controls{display:none}.opened .left{transform:translate(-105%,7%) rotate(-8deg);filter:drop-shadow(12px 4px 7px #54473550)}.opened .right{transform:translate(105%,9%) rotate(9deg);filter:drop-shadow(-12px 4px 7px #54473550)}@media(prefers-reduced-motion:reduce){.half{transition-duration:.01s}}
+
+/* Keep the tear on the compositor: avoid filtering two full-screen layers. */
+@media(hover:none),(pointer:coarse){.half{transition:transform 1.7s cubic-bezier(.42,.03,.25,1)}.opened .half{filter:none}}
+.ticket-placeholder{position:absolute;left:155px;top:80px;width:485px;height:720px;padding:120px 24px 60px;background:#f9f0dd;color:#775e4b;text-align:center;border:2px dashed #ae8c76;box-shadow:3px 6px 5px #392c2425;font-family:Georgia,'PingFang SC',serif}.ticket-placeholder h1{font-size:36px;margin:48px 0}.ticket-placeholder p{font-size:28px;letter-spacing:3px}.ticket-placeholder small{font-size:24px}.ticket-placeholder[hidden]{display:none}.opening-thai{position:absolute;left:190px;top:610px;width:410px;text-align:center;font:24px/1.5 'Thonburi',sans-serif;color:#29251f;pointer-events:none}.opening-hint{position:absolute;bottom:4px;left:0;right:0;text-align:center;font:15px/1.5 'PingFang SC',sans-serif;color:#514235;margin:0;pointer-events:none}.opening-hint span{font-size:12px}.opened .opening-hint{display:none}.ticket-art{font-size:0}.half{background-color:#b3a08a;background-image:repeating-linear-gradient(3deg,transparent 0 4px,#ffffff05 5px 6px)}</style></head><body><main class="world" id="world" aria-label="生日礼物开场预览"><div class="half left"><div class="stage" id="art"><div class="ticket"><div class="ticket-placeholder" aria-hidden="true"><p>A GIFT FOR YOU</p><h1>想送你一份礼物</h1><p>HBD · piu</p><small>12 / 20</small></div><img class="ticket-art" loading="lazy" decoding="async" src="asset-opening-light.webp?v=12fb39ea" alt="A GIFT FOR YOU，想送你一份礼物；HBD，piu，12月20日生日章"><span class="opening-thai" lang="th">อยากมอบของขวัญให้เธอ</span></div><div class="flags" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div></div><div class="half right" id="right" aria-hidden="true"></div><div class="stage controls"><button class="hit" id="tear" aria-label="撕开生日礼物 · ฉีกเปิดของขวัญวันเกิด"></button></div><p class="opening-hint">轻点拆开礼物<br><span lang="th">แตะเพื่อเปิดของขวัญ</span></p></main><script>(() => {
+ const world=document.getElementById('world'),button=document.getElementById('tear');
+ const clone=document.getElementById('art').cloneNode(true);clone.removeAttribute('id');document.getElementById('right').append(clone);
+ function fit(){world.style.setProperty('--scale',Math.min(innerWidth/(innerWidth<700?720:1400),innerHeight/960))}fit();addEventListener('resize',fit);
+ for(const img of document.querySelectorAll('.ticket-art')){
+  const ready=()=>{if(img.naturalWidth)img.previousElementSibling.hidden=true};
+  img.addEventListener('load',ready);if(img.complete)ready();
+ }
+ button.addEventListener('click',()=>{
+  if(button.disabled)return;button.disabled=true;
+  if(parent!==window)parent.postMessage({channel:'birthday-journey',type:'prepare-next'},parent.location.origin);
+  try{parent.BirthdaySound?.unlock(true);parent.BirthdaySound?.play('tear')}catch{}
+  world.classList.add('opened');
+  setTimeout(()=>{if(parent===window)location.href='birthday-preview.html';else document.dispatchEvent(new Event('scene:complete'))},matchMedia('(prefers-reduced-motion: reduce)').matches?0:1750);
+ });
+})();</script><script>(() => {
+ if(parent===window)return;
+ document.documentElement.classList.add('in-journey');
+ const trustedOrigin=location.protocol==='about:'?parent.location.origin:location.origin;
+ const send=(type,extra={})=>parent.postMessage({channel:'birthday-journey',type,...extra},trustedOrigin);
+ const modal=()=>send('modal',{open:Boolean(document.querySelector('dialog[open]'))});
+ document.addEventListener('scene:complete',()=>send('complete'));
+ document.addEventListener('scene:next',()=>{modal();send('next');});
+ addEventListener('message',event=>{
+  if(event.origin!==trustedOrigin||event.source!==parent||event.data?.type!=='journey:activate')return;
+  modal();
+  const root=document.querySelector('dialog[open]')||document.body;
+  root.tabIndex=-1;root.focus({preventScroll:true});
+ });
+ modal();
+ async function ready(){
+  if(document.body)new MutationObserver(modal).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
+  // Do not reveal the cake page between DOM arrival and image decoding.
+  // A corrupt image must not deadlock navigation; asset recovery owns retries.
+  const critical=[...document.querySelectorAll('img[data-scene-critical]')];
+  await Promise.all(critical.map(img=>img.decode?img.decode().catch(()=>{}):Promise.resolve()));
+  send('loaded');
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ready,{once:true});else ready();
+})();
+</script></body></html>
