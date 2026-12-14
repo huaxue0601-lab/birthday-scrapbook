@@ -11,7 +11,7 @@
   {file:'gift-preview.html',title:'最后的小纸条'}
  ];
  const host=document.getElementById('journey'),previous=document.getElementById('journey-previous'),next=document.getElementById('journey-next'),status=document.getElementById('journey-status'),loading=document.getElementById('journey-loading'),retry=document.getElementById('journey-retry'),loadingCopy=document.getElementById('journey-loading-copy');
- const records=new Map();let current=-1,navigation=0,departing=false,person=null,pendingIndex=null;
+ const records=new Map();let current=-1,navigation=0,departing=false,person=null,pendingIndex=null,prepareTimer=0;
  const startupRetry=document.getElementById('startup-retry');if(startupRetry)startupRetry.hidden=true;
  function record(index){
   if(records.has(index))return records.get(index);
@@ -23,7 +23,18 @@
    item.resolveLoaded();resolve();
   },{once:true}));
   item.loaded=new Promise(resolve=>{item.resolveLoaded=resolve;});records.set(index,item);const embedded=index===0?document.getElementById('opening-document')?.textContent:null;
-  if(embedded){try{frame.srcdoc=JSON.parse(embedded);}catch{frame.src=scenes[index].file+'?v=audio-20261214';}}else frame.src=scenes[index].file+'?v=audio-20261214';host.append(frame);return item;
+  if(embedded){try{frame.srcdoc=JSON.parse(embedded);}catch{frame.src=scenes[index].file+'?v=preload-20261214';}}else frame.src=scenes[index].file+'?v=preload-20261214';host.append(frame);return item;
+ }
+ // Prepare only one chapter ahead after the visible page becomes usable.
+ // Hidden prepared frames never prepare more frames, so first load stays bounded.
+ function prepareNext(){
+  clearTimeout(prepareTimer);
+  const index=current,token=navigation;
+  if(index<0||index+1>=scenes.length||records.has(index+1))return;
+  prepareTimer=setTimeout(()=>{
+   if(token!==navigation||index!==current||pendingIndex!==null||document.hidden)return;
+   record(index+1);
+  },350);
  }
  function navigationState(){
   const item=records.get(current);if(!item)return;
@@ -33,6 +44,7 @@
  async function show(index){
   if(index<0||index>=scenes.length)return;
   if(index===0&&records.get(0)?.ready){records.get(0).frame.remove();records.delete(0);}
+  clearTimeout(prepareTimer);
   globalThis.BirthdaySound?.prioritizeScene?.(true);
   const token=++navigation,item=record(index);pendingIndex=index;previous.disabled=next.disabled=true;
   loading.hidden=false;retry.hidden=true;loadingCopy.textContent='正在翻开下一页……';
@@ -45,8 +57,7 @@
   current=index;previous.disabled=next.disabled=false;navigationState();status.textContent=scenes[index].title;
   if(scenes[index].file==='toast-preview.html'&&person)item.frame.contentWindow.postMessage({type:'journey:person',person},location.origin);
   item.frame.contentWindow.postMessage({type:'journey:activate'},location.origin);
-  // Connection type does not predict bandwidth in WeChat. Load later chapters
-  // only after deliberate navigation or the existing camera completion milestone.
+  prepareNext();
   if(index>0)document.documentElement?.classList.add('journey-started');
  }
  addEventListener('message',event=>{
@@ -56,7 +67,7 @@
   if(event.data.type==='loaded'){item.resolveLoaded();return;}
   // Begin the next page only after the visitor deliberately tears the gift.
   if(event.data.type==='prepare-next'){
-   if(index===0&&current===0&&pendingIndex===null){globalThis.BirthdaySound?.prioritizeScene?.(true);record(1);}
+   if(index===0&&current===0&&pendingIndex===null)record(1);
    return;
   }
   if(event.data.type==='next'){if(index===current&&item.ready&&!item.modal&&pendingIndex===null)show(current+1);return;}
@@ -84,5 +95,6 @@
   if(current===scenes.length-1){const opening=records.get(0);opening?.frame.remove();records.delete(0);show(0);}
   else show(current+1);
  });
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)prepareNext()});
  show(0);
 })();
