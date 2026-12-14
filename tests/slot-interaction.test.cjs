@@ -20,7 +20,7 @@ dialog.querySelector=s=>nodes.get(s);dialog.querySelectorAll=s=>s==='.slot-ticke
 const events={},windowEvents={},dispatches=[],sounds=[];
 const document={body:{hasAttribute:()=>true,append(){}},createElement:()=>dialog,addEventListener:(type,fn)=>events[type]=fn,dispatchEvent:e=>dispatches.push(e.type)};
 const math=Object.create(Math);let random=.5;math.random=()=>random;
-const ctx={document,Math:math,matchMedia:()=>({matches:!process.argv.includes("--animated"),addEventListener(){}}),addEventListener:(t,f)=>windowEvents[t]=f,BirthdaySound:{play:n=>sounds.push(n),end(){}},Event:class{constructor(type){this.type=type;}},location:{},parent:{},window:{}};
+const ctx={document,Math:math,matchMedia:()=>({matches:!process.argv.includes("--animated"),addEventListener(){}}),addEventListener:(t,f)=>windowEvents[t]=f,BirthdaySound:{play:n=>sounds.push(n),end:n=>sounds.push('end:'+n),stop:()=>sounds.push('stop')},Event:class{constructor(type){this.type=type;}},location:{},parent:{},window:{}};
 vm.runInNewContext(fs.readFileSync(require('path').join(__dirname,'..','slot-preview.js'),'utf8'),ctx);
 const tick=async()=>{for(let i=0;i<35;i++)await Promise.resolve();};
 const visible=()=>tickets.filter(t=>t.attrs['aria-hidden']==='false');
@@ -30,23 +30,34 @@ const dragLever=()=>{const lever=nodes.get('.slot-lever');assert.equal(lever.dis
 (async()=>{
  assert.equal(dialog.open,true);assert.equal(visible().length,0);
  click();dialog.events.cancel({preventDefault(){}});await tick();
+ assert.equal(sounds.includes('reels'),false,'Cancelled lever must not start reels');
  assert.equal(pulls(),0,'Closing an unfinished spin awards nothing');assert.equal(visible().length,0);
  events['slot:open']();
  for(let n=1;n<=5;n++){
-  const prior=pulls();
+  const prior=pulls(),soundStart=sounds.length;
   assert.equal(nodes.get('.slot-lever').disabled,false,'Lever must accept another pull after a prize');
   if(n===5){nodes.get('#reset-slot').events.click();nodes.get('#reset-slot').events.click();}
   else if(n===3||n===4)dragLever();else click();
   click();click();await tick();
+  const cues=sounds.slice(soundStart);
+  assert(cues.indexOf('slot')<cues.indexOf('voucher'));
+  assert(cues.indexOf('end:reels')<cues.indexOf('voucher'));
+  assert(cues.indexOf('voucher')<cues.indexOf('win'));
+  assert.equal(cues.filter(x=>x==='reelstop').length,3);
+  assert.equal(cues.includes('reels'),process.argv.includes('--animated'));
   assert.equal(pulls()-prior,1,'One ticket animation per pull, even with repeated clicks');
   assert.equal(visible().length,Math.min(n,3),'Earlier tickets remain; first three pulls reveal distinct tickets');
   assert.equal(tickets.filter(t=>t.classes.has('is-latest')).length,1);
   assert.equal(nodes.get('.slot-lever').disabled,false,'Finished spin must unlock the lever');
   assert.equal(nodes.get('#reset-slot').hidden,false);
   assert.equal(nodes.get('#continue-slot').hidden,false);
-  assert(['奶茶一杯','小蛋糕一份','心选大餐一顿'].includes(nodes.get('.slot-message').textContent));
+  assert.equal(nodes.get('.slot-message').textContent,['奶茶一杯','小蛋糕一份','心选大餐一顿'][(n-1)%3],'Rewards follow the requested sequence, including replay');
   random=(random+.23)%1;
  }
+ click();document.hidden=true;events.visibilitychange();await tick();
+ assert.equal(nodes.get('.slot-lever').disabled,false,'Backgrounding unlocks the lever');
+ assert.equal(pulls(),5,'Backgrounding cancels unfinished rewards');
+ document.hidden=false;
  assert.equal(dispatches.filter(t=>t==='scene:complete').length,5);
  assert.equal(visible().length,3);nodes.get('#continue-slot').events.click();
  assert.equal(dialog.open,false);assert(dispatches.includes('scene:next'));

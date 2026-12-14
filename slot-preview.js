@@ -1,13 +1,9 @@
 (() => {
  const prizes=['奶茶一杯','小蛋糕一份','心选大餐一顿'];
  // The visible collection grows one ticket at a time. No redemption rules.
- const collected=new Set();
+ const collected=new Set();let draws=0;
  const details=['口味你选，我来买单。','今天的甜，给你加一份。','想吃什么，我们就去吃什么。'];
- function drawPrize(){
-  const remaining=prizes.map((_,i)=>i).filter(i=>!collected.has(i));
-  const pool=remaining.length?remaining:prizes.map((_,i)=>i);
-  return pool[Math.floor(Math.random()*pool.length)];
- }
+ function drawPrize(){return draws%prizes.length;}
  const windows=[{x:162,y:740,w:157,h:359},{x:346,y:740,w:162,h:359},{x:536,y:740,w:163,h:359}];
  const symbols=['gold','red','sage','blue','gold','sage','red','blue','gold','red','sage','blue','gold','sage','red','blue','gold','red','sage'];
  const standalone=document.body.hasAttribute('data-slot-standalone'),reduce=matchMedia('(prefers-reduced-motion: reduce)');
@@ -27,7 +23,7 @@
  tickets.forEach((t,i)=>t.querySelector('.slot-ticket-copy').textContent=prizes[i]);
  let state='ready',generation=0,drag=null,angle=0,returnFocus=null;const animations=new Set();
  function release(){const id=drag?.id;drag=null;if(id!==undefined&&lever.hasPointerCapture(id))lever.releasePointerCapture(id);}
- function cancel(){globalThis.BirthdaySound?.end?.('reels');generation++;release();for(const a of animations)a.cancel();animations.clear();}
+ function cancel(){globalThis.BirthdaySound?.stop?.();globalThis.BirthdaySound?.end?.('reels');generation++;release();for(const a of animations)a.cancel();animations.clear();}
  async function motion(element,frames,duration){
   const last=frames[frames.length-1];
   if(reduce.matches){for(const [key,value] of Object.entries(last))if(key!=='offset')element.style[key]=value;return;}
@@ -49,6 +45,8 @@
   const token=generation;release();state='spinning';globalThis.BirthdaySound?.play('slot');lever.disabled=true;status.textContent='爱心正在转动……';message.textContent='让好运慢慢停下来。';
   try{
    await motion(lever,[{transform:`rotate(${angle}deg)`},{transform:'rotate(38deg)'}],230);
+   if(token!==generation)return;
+   if(!reduce.matches)globalThis.BirthdaySound?.play('reels');
    const leverReturn=motion(lever,[{transform:'rotate(38deg)'},{transform:'rotate(0deg)'}],480);
    const reels=tracks.map((track,i)=>motion(track,[{transform:'translateY(0%)'},{transform:'translateY(-533.333333%)'}],1800+i*430).then(()=>{if(token===generation){globalThis.BirthdaySound?.play('reelstop');status.textContent=`${i+1} 个爱心停好了。`;}}));
    await Promise.all([leverReturn,...reels]);if(token!==generation)return;
@@ -64,7 +62,7 @@
     await motion(ticket,[{transform:`translate(${dx}px,${dy}px) scale(.18) rotate(-12deg)`,opacity:0},{opacity:1,offset:.2},{transform:`translate(0,0) scale(1) rotate(${[-4,2,-2][i]}deg)`,opacity:1}],680);
    }
    if(token!==generation)return;
-   collected.add(prizeIndex);tickets[prizeIndex].classList.add('is-latest');
+   collected.add(prizeIndex);draws++;tickets[prizeIndex].classList.add('is-latest');
    globalThis.BirthdaySound?.play('win');state='won';angle=0;lever.disabled=false;dialog.classList.add('won');resetButton.hidden=false;continueButton.hidden=false;message.textContent=prizes[prizeIndex];status.textContent=details[prizeIndex];lever.focus({preventScroll:true});
    document.dispatchEvent(new Event('scene:complete'));
   }catch{if(token===generation)reset();}
@@ -81,11 +79,13 @@
   if(parent===window){location.href='childhood-preview.html';return;}
   document.dispatchEvent(new Event('scene:next'));
  });
- function open(){if(dialog.open)return;returnFocus=document.activeElement;dialog.showModal();(state==='won'?continueButton:lever).focus({preventScroll:true})}
+ function open(){if(dialog.open)return;globalThis.BirthdaySound?.warm?.('slot');returnFocus=document.activeElement;dialog.showModal();(state==='won'?continueButton:lever).focus({preventScroll:true})}
  function close(){if(state!=='won')reset();else cancel();dialog.close();if(standalone){location.href='scratch-preview.html';return;}document.dispatchEvent(new Event('scratch:open'));}
  dialog.querySelector('.slot-close').addEventListener('click',close);dialog.addEventListener('cancel',e=>{e.preventDefault();close()});
  document.addEventListener('slot:open',open);
  addEventListener('resize',()=>{if(dialog.open&&!['ready','won'].includes(state))reset()});
  reduce.addEventListener('change',()=>{if(dialog.open&&!['ready','won'].includes(state))reset()});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&dialog.open)reset()});
+ addEventListener('pagehide',()=>{if(dialog.open)reset()});
  if(standalone)open();
 })();

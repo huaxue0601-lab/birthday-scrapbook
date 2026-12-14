@@ -51,8 +51,9 @@
   const count=slots.filter(s=>s.done).length;status.textContent=`已刮开 ${count} / 3 栏`;
   if(count===3){
    instruction.textContent='三份好运，统统归你。';
+   card.classList.add('is-complete');reset.hidden=false;nextSlot.hidden=false;status.textContent='新的一岁，快乐加倍。';
    clearTimeout(stampTimer);stampTimer=setTimeout(()=>{
-    card.classList.add('is-complete');globalThis.BirthdaySound?.play('win');reset.hidden=false;nextSlot.hidden=false;status.textContent='新的一岁，快乐加倍。';
+    if(dialog.open&&!document.hidden)globalThis.BirthdaySound?.play('win');
    },matchMedia('(prefers-reduced-motion: reduce)').matches?0:420);
   }
  }
@@ -96,14 +97,14 @@
   dialog.showModal();dialog.querySelector('.scratch-close').focus({preventScroll:true});
  }
  function close(){
-  slots.forEach(stopPointer);dialog.close();
+  clearTimeout(stampTimer);slots.forEach(stopPointer);dialog.close();
   if(standalone){location.href='map-preview.html';return;}
   const dock=document.getElementById('replay-boarding');(returnFocus?.checkVisibility()?returnFocus:dock)?.focus({preventScroll:true});
  }
  dialog.querySelector('.scratch-close').addEventListener('click',close);
  dialog.addEventListener('cancel',event=>{event.preventDefault();close()});
  reset.addEventListener('click',()=>{resetCard();slots[0].button.focus({preventScroll:true})});
- nextSlot.addEventListener('click',()=>{slots.forEach(stopPointer);dialog.close();if(standalone)location.href='slot-preview.html';else document.dispatchEvent(new Event('slot:open'));});
+ nextSlot.addEventListener('click',()=>{clearTimeout(stampTimer);slots.forEach(stopPointer);dialog.close();if(standalone)location.href='slot-preview.html';else document.dispatchEvent(new Event('slot:open'));});
  addEventListener('resize',()=>slots.forEach(stopPointer));
  document.addEventListener('scratch:open',open);
  resetCard();document.fonts?.ready.then(()=>slots.forEach(slot=>{if(!slot.done&&!slot.touched)coat(slot);}));if(standalone)open();
