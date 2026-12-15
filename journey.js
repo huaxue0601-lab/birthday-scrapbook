@@ -23,7 +23,7 @@
    item.resolveLoaded();resolve();
   },{once:true}));
   item.loaded=new Promise(resolve=>{item.resolveLoaded=resolve;});records.set(index,item);const embedded=index===0?document.getElementById('opening-document')?.textContent:null;
-  if(embedded){try{frame.srcdoc=JSON.parse(embedded);}catch{frame.src=scenes[index].file+'?v=light-20261214';}}else frame.src=scenes[index].file+'?v=light-20261214';host.append(frame);return item;
+  if(embedded){try{frame.srcdoc=JSON.parse(embedded);}catch{frame.src=scenes[index].file+'?v=fix-20261215';}}else frame.src=scenes[index].file+'?v=fix-20261215';host.append(frame);return item;
  }
  // Prepare only one chapter ahead after the visible page becomes usable.
  // Hidden prepared frames never prepare more frames, so first load stays bounded.
