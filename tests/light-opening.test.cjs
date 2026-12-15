@@ -2,14 +2,18 @@ const fs=require('fs'),path=require('path'),vm=require('vm'),zlib=require('zlib'
 const root=path.join(__dirname,'..'),index=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const html=JSON.parse(index.match(/<script[^>]*id="opening-document"[^>]*>([\s\S]*?)<\/script>/)[1]);
 assert.equal(html,fs.readFileSync(path.join(root,'opening-lite.html'),'utf8'));
-assert(zlib.gzipSync(index).length<18000,'Homepage stays under 18 KB compressed');
+assert(zlib.gzipSync(index).length<51000,'Homepage including the complete gift stays under 51 KB compressed');
 assert(!/@font-face|<script[^>]+src=|<link[^>]+stylesheet/.test(html),'Opening has no blocking fonts or external code');
-assert(!html.includes('data:image'),'Opening does not carry image downloads inside its HTML');
+const imageSource=html.match(/<img[^>]+src="([^"]+)"/)[1];
+assert(imageSource.startsWith('data:image/webp;base64,'),'Essential artwork needs no separate network request');
+const crypto=require('crypto'),imageBytes=Buffer.from(imageSource.split(',')[1],'base64');
+assert.equal(crypto.createHash('sha1').update(Buffer.concat([Buffer.from('blob '+imageBytes.length+'\0'),imageBytes])).digest('hex'),'484b419f8a35f87c93017a1654d1ed9c79fe3f3f','Original artwork remains unchanged');
+assert(!html.includes('loading="lazy"'),'Essential artwork is decoded eagerly');
 assert(!/<img[^>]+data-scene-critical/.test(html),'Image decoding must not gate opening readiness');
 const events={},messages=[],timers=[];
 const make=()=>({disabled:false,style:{setProperty(){}},classList:{add(){}},addEventListener(t,fn){this[t]=fn},append(){},cloneNode(){return {removeAttribute(){}}}});
 const nodes=Object.fromEntries(['world','tear','art','right'].map(x=>[x,make()]));
-const images=[{naturalWidth:0,complete:false,previousElementSibling:{hidden:false},addEventListener(){}}];
+const images=[{naturalWidth:0,complete:false,previousElementSibling:{hidden:false},addEventListener(t,fn){this[t]=fn}}];
 const doc={readyState:'complete',body:{},documentElement:{classList:{add(){}}},getElementById:id=>nodes[id],querySelectorAll:s=>s==='.ticket-art'?images:[],querySelector:()=>null,addEventListener:(t,fn)=>events[t]=fn,dispatchEvent:e=>events[e.type]?.(e)};
 const parent={location:{origin:'https://example.test'},postMessage:m=>messages.push(m)},ctx={document:doc,parent,window:{},location:{protocol:'about:'},innerWidth:390,innerHeight:720,addEventListener(){},setTimeout:fn=>{timers.push(fn);return timers.length},matchMedia:()=>({matches:false}),MutationObserver:class{observe(){}},Event:class{constructor(type){this.type=type}}};
 (async()=>{
@@ -17,7 +21,14 @@ const parent={location:{origin:'https://example.test'},postMessage:m=>messages.p
  for(let n=0;n<8;n++)await Promise.resolve();
  assert(messages.some(m=>m.type==='loaded'),'Opening becomes ready while the artwork never finishes');
  assert.equal(images[0].previousElementSibling.hidden,false,'Fallback ticket remains visible without the image');
+ assert(!messages.some(m=>m.type==='artwork-loaded'),'DOM readiness cannot claim artwork is loaded');
+ images[0].complete=true;images[0].naturalWidth=0;images[0].load();
+ assert(!messages.some(m=>m.type==='artwork-loaded'),'Broken images cannot claim success');
+ assert.equal(images[0].previousElementSibling.hidden,false);
+ images[0].naturalWidth=840;images[0].load();images[0].load();
+ assert.equal(messages.filter(m=>m.type==='artwork-loaded').length,1,'Successful artwork is reported once');
+ assert.equal(images[0].previousElementSibling.hidden,true);
  nodes.tear.click();nodes.tear.click();assert.equal(timers.length,1,'Repeated clicks cannot open twice');
  timers[0]();assert.equal(messages.filter(m=>m.type==='complete').length,1,'Entry works without downloaded pictures or audio');
- console.log('PASS: small homepage, embedded source sync, missing-image readiness, visible fallback, and entry without artwork/audio.');
+ console.log('PASS: bounded homepage, unchanged embedded artwork, source sync, broken-image fallback, truthful artwork milestone, and tear interaction.');
 })().catch(e=>{console.error(e);process.exitCode=1});
