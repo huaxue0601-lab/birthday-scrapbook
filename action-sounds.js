@@ -9,78 +9,70 @@
   let ctx,master,noise,muted=false,button,resuming=false,pending=null,failed=false;const voices=new Set(),last=new Map();let epoch=0;const buffers=new Map(),loads=new Map(),loops=new Map();
   try{muted=localStorage.getItem('birthday-sound-muted')==='1'}catch{}
   function stop(){epoch++;pending=null;last.clear();for(const name of [...loops.keys()])end(name);for(const node of voices){try{node.stop()}catch{}}voices.clear();}
-  // Bounded ten-second downloads, never an unbounded media-element preload.
-  const musicParts=[{url:'asset-background-music-thai-part-00.m4a?v=2db109990c',duration:10},{url:'asset-background-music-thai-part-01.m4a?v=246168755a',duration:10},{url:'asset-background-music-thai-part-02.m4a?v=ed95b7fc48',duration:10},{url:'asset-background-music-thai-part-03.m4a?v=f74a96d869',duration:10},{url:'asset-background-music-thai-part-04.m4a?v=38c26175c4',duration:10},{url:'asset-background-music-thai-part-05.m4a?v=8ab92f5d54',duration:10},{url:'asset-background-music-thai-part-06.m4a?v=6c2df78acf',duration:10},{url:'asset-background-music-thai-part-07.m4a?v=023a8dd467',duration:10},{url:'asset-background-music-thai-part-08.m4a?v=bd21072e36',duration:10},{url:'asset-background-music-thai-part-09.m4a?v=6513633aee',duration:10},{url:'asset-background-music-thai-part-10.m4a?v=345bc6b7c9',duration:10},{url:'asset-background-music-thai-part-11.m4a?v=ff747ef5aa',duration:10},{url:'asset-background-music-thai-part-12.m4a?v=50339bfe53',duration:10},{url:'asset-background-music-thai-part-13.m4a?v=3093d768cc',duration:10},{url:'asset-background-music-thai-part-14.m4a?v=9f4c019be3',duration:10},{url:'asset-background-music-thai-part-15.m4a?v=f9b5df3c1d',duration:10},{url:'asset-background-music-thai-part-16.m4a?v=7836559565',duration:10},{url:'asset-background-music-thai-part-17.m4a?v=891a9a0f35',duration:10},{url:'asset-background-music-thai-part-18.m4a?v=f2a3f991f3',duration:10},{url:'asset-background-music-thai-part-19.m4a?v=dd95c4525f',duration:10},{url:'asset-background-music-thai-part-20.m4a?v=14bb21acb6',duration:10},{url:'asset-background-music-thai-part-21.m4a?v=1a4b9cf4b9',duration:8.733499999999992}];
-  let musicGain,musicWanted=false,musicStarting=false,musicFailed=false,musicTimer=0,musicRequest=null,musicRequestId=0,networkBusy=false;
-  let musicCursor={index:0,offset:0},musicCurrent=null,musicNext=null;
-  const musicBuffers=new Map();
-  function cancelMusicRequest(){musicRequestId++;musicRequest?.abort();musicRequest=null;}
-  function updateMusicPosition(){
-   if(musicNext&&ctx.currentTime>=musicNext.start){musicCurrent=musicNext;musicNext=null;}
-   if(musicCurrent&&ctx.currentTime>=musicCurrent.end){musicCursor={index:(musicCurrent.index+1)%musicParts.length,offset:0};musicCurrent=null;}
+  // Native media playback starts inside the real gesture on iPhone/WeChat.
+  // Streaming avoids fetching and decoding a complete 10-second chunk first.
+  let music=null,musicWanted=false,musicStarting=false,musicFailed=false,musicPlaying=false;
+  let musicAttempt=0,networkBusy=false,scenePriorityTimer=0,mediaPrimer=null;
+  function primeMedia(){
+   if(!mediaPrimer){
+    mediaPrimer=document.createElement('audio');mediaPrimer.id='birthday-audio-route';
+    mediaPrimer.src='data:audio/wav;base64,UklGRsQPAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YaAPAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA';mediaPrimer.loop=true;mediaPrimer.preload='none';
+    mediaPrimer.setAttribute('playsinline','');mediaPrimer.setAttribute('aria-hidden','true');mediaPrimer.hidden=true;
+    document.body.append(mediaPrimer);
+   }
+   if(mediaPrimer.paused)try{const promise=mediaPrimer.play();promise?.catch(()=>{});}catch{}
+  }
+  function ensureMusic(){
+   if(music)return music;
+   music=document.createElement('audio');music.id='birthday-background-music';
+   music.preload='none';music.loop=true;music.volume=.24;
+   music.setAttribute('playsinline','');music.setAttribute('aria-hidden','true');music.hidden=true;
+   music.src='asset-background-music-thai-stream.m4a?v=audio-20261215';
+   music.addEventListener('playing',()=>{
+    if(muted||!musicWanted||document.hidden){music.pause();return;}
+    musicPlaying=true;musicStarting=false;musicFailed=false;label();
+   });
+   for(const type of ['waiting','stalled'])music.addEventListener(type,()=>{
+    if(muted||!musicWanted)return;musicPlaying=false;musicStarting=true;label();
+   });
+   music.addEventListener('error',()=>{musicPlaying=false;musicStarting=false;musicFailed=true;label();});
+   music.addEventListener('pause',()=>{musicPlaying=false;label();});
+   document.body.append(music);return music;
   }
   function pauseMusic(){
-   clearTimeout(musicTimer);musicTimer=0;cancelMusicRequest();
-   if(ctx){updateMusicPosition();if(musicCurrent)musicCursor={index:musicCurrent.index,offset:musicCurrent.offset+Math.max(0,ctx.currentTime-musicCurrent.start)};}
-   for(const item of [musicCurrent,musicNext])if(item){try{item.source.stop();item.source.disconnect();}catch{}}
-   musicCurrent=musicNext=null;musicStarting=false;label();
+   musicAttempt++;musicStarting=false;musicPlaying=false;
+   music?.pause();mediaPrimer?.pause();label();
   }
-  function scheduleMusic(index,offset,start){
-   const source=ctx.createBufferSource(),duration=musicParts[index].duration-offset;
-   source.buffer=musicBuffers.get(index);source.connect(musicGain);source.onended=()=>source.disconnect();
-   source.start(start,offset,duration);source.stop(start+duration);
-   return {index,offset,start,end:start+duration,source};
-  }
-  function requestMusic(index){
-   if(networkBusy||musicRequest||musicFailed)return;
-   const controller=new AbortController(),requestId=++musicRequestId;musicRequest=controller;
-   const timeout=setTimeout(()=>controller.abort(),12000);
-   window.fetch(musicParts[index].url,{signal:controller.signal,priority:'low'}).then(response=>{
-    if(!response.ok)throw Error('music');return response.arrayBuffer();
-   }).then(bytes=>new Promise((resolve,reject)=>ctx.decodeAudioData(bytes,resolve,reject))).then(buffer=>{
-    if(requestId!==musicRequestId||muted||document.hidden||!musicWanted)return;
-    // At most the playing segment plus the next one remain decoded.
-    for(const key of musicBuffers.keys())if(key!==musicCurrent?.index&&key!==index)musicBuffers.delete(key);
-    musicBuffers.set(index,buffer);musicFailed=false;
-   }).catch(()=>{if(requestId===musicRequestId){musicFailed=true;musicStarting=false;}}).finally(()=>{
-    clearTimeout(timeout);if(requestId!==musicRequestId)return;musicRequest=null;musicPump();
-   });
-  }
-  function musicPump(){
-   clearTimeout(musicTimer);musicTimer=0;
-   if(muted||document.hidden||!musicWanted||!ctx||typeof window.fetch!=='function')return;
-   if(ctx.state==='running'){
-    updateMusicPosition();
-    if(!musicCurrent){
-     const {index,offset}=musicCursor;
-     if(musicBuffers.has(index))musicCurrent=scheduleMusic(index,offset,ctx.currentTime+.025);else requestMusic(index);
-    }
-    if(musicCurrent&&!musicNext&&musicCurrent.end-ctx.currentTime<=4){
-     const index=(musicCurrent.index+1)%musicParts.length;
-     if(musicBuffers.has(index))musicNext=scheduleMusic(index,0,musicCurrent.end);else requestMusic(index);
-    }
-   }
-   musicStarting=!musicCurrent&&!musicFailed;label();
-   musicTimer=setTimeout(musicPump,250);
-  }
-  function startMusic(){
-   if(muted||document.hidden||!musicWanted||!ctx||typeof window.fetch!=='function')return;
-   if(!musicGain){musicGain=ctx.createGain();musicGain.gain.value=.24;musicGain.connect(ctx.destination);}
-   musicFailed=false;musicPump();
+  function startMusic(retry=false){
+   if(muted||document.hidden||!musicWanted)return;
+   const player=ensureMusic();
+   if(!player.paused&&!musicFailed&&!player.error){label();return;}
+   if(musicFailed&&!retry)return;
+   if(player.error&&retry)player.load();
+   const attempt=++musicAttempt;musicFailed=false;musicStarting=true;label();
+   try{
+    const promise=player.play();
+    promise?.catch(()=>{
+     if(attempt!==musicAttempt||muted||!musicWanted)return;
+     musicPlaying=false;musicStarting=false;musicFailed=true;label();
+    });
+   }catch{musicStarting=false;musicFailed=true;label();}
   }
   function prioritizeScene(busy){
-   networkBusy=busy;
-   if(busy){cancelMusicRequest();for(const controller of foleyRequests)controller.abort();}
-   else if(musicWanted&&!muted)musicPump();
+   clearTimeout(scenePriorityTimer);networkBusy=busy;
+   // An image timeout must never hold the audio queue indefinitely. Active
+   // downloads and playing music are not repeatedly thrown away on navigation.
+   if(busy)scenePriorityTimer=setTimeout(()=>{networkBusy=false;},1500);
   }
   function resumed(){
    label();if(muted||document.hidden||ctx?.state!=='running')return;
    const cue=pending;pending=null;
-   if(cue&&Date.now()-cue.at<180)play(cue.name);
+   if(cue&&Date.now()-cue.at<(cue.name==='test'?2000:180))play(cue.name);
   }
   function unlock(withMusic=false){
    if(muted||document.hidden)return;
    try{
+    if(withMusic)primeMedia();
     // Supported iOS versions can route this as media playback instead of an
     // ambient session muted by the hardware silent switch. Optional in WeChat.
     try{if(window.navigator?.audioSession)window.navigator.audioSession.type='playback';}catch{}
@@ -202,18 +194,41 @@
    }}catch{/* Sound must never break a gesture or animation. */}
   }
   window.BirthdaySound={play,unlock,stop,warm,end,flight,prioritizeScene};
-  function label(){if(!button)return;const running=!muted&&ctx?.state==='running'&&!musicFailed;button.textContent=running?'♪ 开 / เปิด':(failed||musicFailed)?'♪ 重试 / ลองใหม่':'♪ 点此开启 / เปิดเสียง';button.setAttribute('aria-label',running?'关闭音乐和音效 · ปิดเพลงและเสียงเอฟเฟกต์':'开启音乐和音效 · เปิดเพลงและเสียงเอฟเฟกต์');button.setAttribute('aria-pressed',String(running));button.dataset.audioState=muted?'muted':(failed||musicFailed)?'blocked':ctx?.state||'locked';button.dataset.musicState=muted?'muted':musicFailed?'blocked':musicStarting?'loading':musicCurrent?'playing':musicWanted?'paused':'idle';}
+  function label(){
+   if(!button)return;
+   const running=!muted&&ctx?.state==='running';
+   const text=muted?'♪ 已关 / ปิด':musicFailed?'♪ 重试 / ลองใหม่':musicStarting?'♪ 加载中 / กำลังโหลด':running&&musicPlaying?'♪ 已开 / เปิด':running?'♪ 音效开 / เปิดเสียง':'♪ 开启声音 / เปิดเสียง';
+   if(button.textContent!==text)button.textContent=text;
+   const action=muted||(!running&&!musicPlaying)?'开启音乐和音效 · เปิดเพลงและเสียงเอฟเฟกต์':musicFailed?'重试背景音乐 · ลองเปิดเพลงอีกครั้ง':'关闭音乐和音效 · ปิดเพลงและเสียงเอฟเฟกต์';
+   if(button.getAttribute('aria-label')!==action)button.setAttribute('aria-label',action);
+   button.setAttribute('aria-pressed',String(!muted&&(running||musicPlaying)));
+   button.dataset.audioState=muted?'muted':failed?'blocked':ctx?.state||'locked';
+   button.dataset.musicState=muted?'muted':musicFailed?'blocked':musicPlaying?'playing':musicStarting?'loading':'idle';
+  }
   function mount(){
    button=document.createElement('button');button.type='button';button.id='sound-toggle';button.setAttribute('data-no-translate','');
-   button.style.cssText='position:fixed;right:max(10px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));z-index:20001;border:1px solid #b4a18b66;border-radius:20px;padding:7px 11px;min-height:36px;background:#fff9efdb;color:#715f4e;font:12px/1.2 system-ui;cursor:pointer;box-shadow:0 1px 5px #49331a12';
-   button.onclick=()=>{
-    // Before the context runs this button enables sound, rather than turning
-    // off an "on" preference which never actually produced audio.
-    const running=!muted&&ctx?.state==='running'&&!musicFailed;muted=running;
+   button.style.cssText='position:fixed;right:max(10px,env(safe-area-inset-right));top:max(0px,env(safe-area-inset-top));z-index:2147483647;pointer-events:auto;touch-action:manipulation;-webkit-user-select:none;user-select:none;border:1px solid #b4a18b66;border-radius:20px;padding:7px 11px;min-width:96px;min-height:44px;background:#fff9ef;color:#715f4e;font:12px/1.2 system-ui;cursor:pointer;box-shadow:0 1px 5px #49331a12';
+   let lastTouch=-Infinity,taps=0;
+   function toggle(){
+    button.dataset.tapCount=String(++taps);
+    const enabled=!muted&&(ctx?.state==='running'||musicPlaying||musicStarting);
+    muted=enabled&&!musicFailed;
     try{localStorage.setItem('birthday-sound-muted',muted?'1':'0')}catch{}
     if(muted){musicWanted=false;pauseMusic();stop();if(master)master.gain.value=0;}
-    else{failed=false;unlock(true);if(master)master.gain.value=.32;play('test');}label();
-   };label();document.body.append(button);
+    else{failed=false;unlock(true);startMusic(true);if(master)master.gain.value=.32;play('test');}
+    label();
+   }
+   const touch=e=>{
+    if(e.type==='pointerup'&&e.pointerType==='mouse')return;
+    if(e.cancelable)e.preventDefault();
+    const now=Date.now();if(now-lastTouch<650)return;lastTouch=now;toggle();
+   };
+   // Some embedded iOS webviews omit the compatibility click. Handle touch
+   // release directly and consume its later click exactly once.
+   button.addEventListener('pointerup',touch);
+   button.addEventListener('touchend',touch,{passive:false});
+   button.onclick=e=>{if(e?.detail!==0&&Date.now()-lastTouch<650)return;toggle();};
+   label();document.body.append(button);
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
   document.addEventListener('visibilitychange',()=>{if(document.hidden){pauseMusic();stop();}else if(musicWanted&&!muted){unlock();startMusic();}});

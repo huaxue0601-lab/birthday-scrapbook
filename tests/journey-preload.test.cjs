@@ -16,13 +16,14 @@ const prepare=()=>{for(const [id,t] of [...timers])if(t.ms===350){timers.delete(
 (async()=>{
  assert.equal(frames.length,1,'Opening alone starts initially');
  send(frames[0],'loaded');await settle();assert.equal(frames.length,1,'First paint gets a head start');
- prepare();assert.equal(frames.length,2,'Birthday prepares before the first click');assert(frames[1].hidden);
- send(frames[1],'loaded');await settle();prepare();assert.equal(frames.length,2,'Hidden preload cannot cascade');
+ prepare();assert.equal(frames.length,1,'No next-page downloads while visible artwork is still loading');
+ await frames[0].events.load();await settle();prepare();assert.equal(frames.length,2,'Birthday prepares once opening artwork is loaded');assert(frames[1].hidden);
+ send(frames[1],'loaded');await frames[1].events.load();await settle();prepare();assert.equal(frames.length,2,'Hidden preload cannot cascade');
  send(frames[0],'complete');await settle();assert.equal(frames[1].hidden,false,'Prepared birthday is reused');
  prepare();assert.equal(frames.length,3,'Camera prepares while birthday is visible');
- send(frames[2],'loaded');send(frames[1],'complete');ids.get('journey-next').events.click();await settle();assert.equal(frames[2].hidden,false);
+ send(frames[2],'loaded');await frames[2].events.load();send(frames[1],'complete');ids.get('journey-next').events.click();await settle();assert.equal(frames[2].hidden,false);
  ids.get('journey-previous').events.click();await settle();prepare();assert.equal(frames.length,3,'Back navigation cancels stale preload');
  ids.get('journey-next').events.click();await settle();doc.hidden=true;prepare();assert.equal(frames.length,3,'Background tabs do not start new downloads');
- doc.hidden=false;documentEvents.visibilitychange();prepare();assert.equal(frames.length,4,'Returning resumes one-page preparation');
+ doc.hidden=false;documentEvents.visibilitychange();await settle();prepare();assert.equal(frames.length,4,'Returning resumes one-page preparation');
  console.log('PASS: first-paint priority, one-page preload, no hidden cascade, instant reuse, back cancellation and background handling.');
 })().catch(e=>{console.error(e);process.exitCode=1});
