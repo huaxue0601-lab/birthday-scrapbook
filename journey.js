@@ -8,7 +8,7 @@
   {file:'map-preview.html',title:'去曼谷见你',nextLabel:'看看小时候的我们 →'},
   {file:'childhood-preview.html',title:'小时候的我们',nextLabel:'拼祝福蛋糕 →'},
   {file:'wish-preview.html',title:'把祝福拼成蛋糕'},
-  {file:'gift-preview.html',title:'最后的小纸条'}
+  {file:'gift-preview.html',version:'gifts-20261216',title:'最后的小纸条'}
  ];
  const host=document.getElementById('journey'),previous=document.getElementById('journey-previous'),next=document.getElementById('journey-next'),status=document.getElementById('journey-status'),loading=document.getElementById('journey-loading'),retry=document.getElementById('journey-retry'),loadingCopy=document.getElementById('journey-loading-copy');
  const records=new Map();let current=-1,navigation=0,departing=false,person=null,pendingIndex=null,prepareTimer=0;
@@ -23,7 +23,7 @@
    item.resolveLoaded();resolve();
   },{once:true}));
   item.loaded=new Promise(resolve=>{item.resolveLoaded=resolve;});records.set(index,item);const embedded=index===0?document.getElementById('opening-document')?.textContent:null;
-  if(embedded){try{frame.srcdoc=JSON.parse(embedded);}catch{frame.src=scenes[index].file+'?v=audio-20261215';}}else frame.src=scenes[index].file+'?v=audio-20261215';host.append(frame);return item;
+  if(embedded){try{frame.srcdoc=JSON.parse(embedded);}catch{frame.src=scenes[index].file+'?v='+(scenes[index].version||'audio-20261215');}}else frame.src=scenes[index].file+'?v='+(scenes[index].version||'audio-20261215');host.append(frame);return item;
  }
  // Prepare only one chapter ahead after the visible page becomes usable.
  // Hidden prepared frames never prepare more frames, so first load stays bounded.
