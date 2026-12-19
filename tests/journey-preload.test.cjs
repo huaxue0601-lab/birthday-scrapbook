@@ -16,8 +16,8 @@ const prepare=()=>{for(const [id,t] of [...timers])if(t.ms===350){timers.delete(
 (async()=>{
  assert.equal(frames.length,1,'Opening alone starts initially');
  send(frames[0],'loaded');await settle();assert.equal(frames.length,1,'First paint gets a head start');
- prepare();assert.equal(frames.length,1,'No next-page downloads while visible artwork is still loading');
- await frames[0].events.load();await settle();prepare();assert.equal(frames.length,2,'Birthday prepares once opening artwork is loaded');assert(frames[1].hidden);
+ prepare();assert.equal(frames.length,2,'A stalled image cannot block preparing the next page');assert(frames[1].hidden);
+ await frames[0].events.load();await settle();prepare();assert.equal(frames.length,2,'Late image completion cannot duplicate preparation');
  send(frames[1],'loaded');await frames[1].events.load();await settle();prepare();assert.equal(frames.length,2,'Hidden preload cannot cascade');
  send(frames[0],'complete');await settle();assert.equal(frames[1].hidden,false,'Prepared birthday is reused');
  prepare();assert.equal(frames.length,3,'Camera prepares while birthday is visible');
@@ -25,5 +25,5 @@ const prepare=()=>{for(const [id,t] of [...timers])if(t.ms===350){timers.delete(
  ids.get('journey-previous').events.click();await settle();prepare();assert.equal(frames.length,3,'Back navigation cancels stale preload');
  ids.get('journey-next').events.click();await settle();doc.hidden=true;prepare();assert.equal(frames.length,3,'Background tabs do not start new downloads');
  doc.hidden=false;documentEvents.visibilitychange();await settle();prepare();assert.equal(frames.length,4,'Returning resumes one-page preparation');
- console.log('PASS: first-paint priority, one-page preload, no hidden cascade, instant reuse, back cancellation and background handling.');
+ console.log('PASS: first-paint priority, preload despite stalled images, no hidden cascade, instant reuse, back cancellation and background handling.');
 })().catch(e=>{console.error(e);process.exitCode=1});

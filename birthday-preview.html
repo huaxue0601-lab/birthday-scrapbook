@@ -688,10 +688,17 @@ button,a { max-width:100%; }
  modal();
  async function ready(){
   if(document.body)new MutationObserver(modal).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
-  // Do not reveal the cake page between DOM arrival and image decoding.
-  // A corrupt image must not deadlock navigation; asset recovery owns retries.
+  // Give the cake a brief chance to decode, but a stalled request must never
+  // trap the visitor behind the full-screen loading overlay.
   const critical=[...document.querySelectorAll('img[data-scene-critical]')];
-  await Promise.all(critical.map(img=>img.decode?img.decode().catch(()=>{}):Promise.resolve()));
+  if(critical.length){
+   let timer;
+   await Promise.race([
+    Promise.all(critical.map(img=>img.decode?img.decode().catch(()=>{}):Promise.resolve())),
+    new Promise(resolve=>{timer=setTimeout(resolve,600);})
+   ]);
+   clearTimeout(timer);
+  }
   send('loaded');
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ready,{once:true});else ready();

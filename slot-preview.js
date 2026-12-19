@@ -10,7 +10,7 @@
  const dialog=document.createElement('dialog');dialog.id='slot';dialog.setAttribute('aria-label','复古爱心老虎机');
  dialog.innerHTML=`<p class="slot-heading">再试试手气。</p><button class="slot-close" aria-label="回到上一页">×</button>
  <div class="slot-art"><div class="slot-machine">
- <img loading="lazy" class="slot-body" src="asset-slot-machine-machine-demo-body.webp?v=a1e2360a8a" alt="粉红色复古 JACKPOT 机器" draggable="false">
+ <img loading="lazy" class="slot-body" src="asset-slot-machine-machine-demo-body-fast.webp?v=a1e2360a8a" alt="粉红色复古 JACKPOT 机器" draggable="false">
  <svg class="slot-crown" viewBox="0 0 100 65" aria-hidden="true"><path d="M14 49L7 15L32 33L49 7L67 33L93 15L86 49Z" fill="#c5a55b" stroke="#aa8845" stroke-width="2"/><path d="M18 56H82" stroke="#b69b5c" stroke-width="5"/><circle cx="49" cy="8" r="4" fill="#ddc886"/></svg>
  <svg class="slot-arch" viewBox="0 0 600 350" aria-hidden="true"><g fill="none" stroke="#e7c9a4" stroke-width="3"><path d="M33 270Q75 270 70 230Q42 210 43 241Q85 262 126 280M567 270Q525 270 530 230Q558 210 557 241Q515 262 474 280M125 290Q300 326 475 290"/><path d="M96 210l8-20 8 20 22 3-17 14 4 21-17-11-18 11 4-21-17-14ZM488 210l8-20 8 20 22 3-17 14 4 21-17-11-18 11 4-21-17-14Z"/></g><text x="300" y="235" text-anchor="middle" font-family="Georgia,serif" font-size="172" letter-spacing="-6" fill="#bb6351" stroke="#e3ad73" stroke-width="2">777</text></svg>
  ${windows.map((r,i)=>`<div class="slot-reel" style="left:${r.x/953*100}%;top:${r.y/1798*100}%;width:${r.w/953*100}%;height:${r.h/1798*100}%" aria-hidden="true"><div class="slot-reel-track">${symbols.map(color=>`<span class="slot-symbol"><img loading="lazy" src="asset-slot-machine-heart-${color}.png" alt=""></span>`).join('')}</div></div>`).join('')}

@@ -64,7 +64,14 @@
     const item=document.getElementById('worn-'+kind);data[kind]={src:item.getAttribute('src'),left:item.style.left,top:item.style.top};
    }
    person=makePerson(data);person.classList.add('preparing');document.getElementById('paper').append(person);
-   await Promise.all([...person.querySelectorAll('img')].map(img=>img.decode().catch(()=>{})));
+   // The cutout is decorative: it cannot hold the Next button hostage to a
+   // slow head/accessory download. Keep the existing animation after this cap.
+   let imageTimer;
+   await Promise.race([
+    Promise.all([...person.querySelectorAll('img')].map(img=>img.decode?img.decode().catch(()=>{}):Promise.resolve())),
+    new Promise(resolve=>{imageTimer=setTimeout(resolve,800);})
+   ]);
+   clearTimeout(imageTimer);
    if(token!==generation)return;
    try{traceOutline(person);}catch{/* A user image must never block the next scene. */}
    person.classList.remove('preparing');scene.classList.add('person-tracing');document.getElementById('paper').disabled=true;

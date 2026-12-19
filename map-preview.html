@@ -859,7 +859,7 @@ button,a { max-width:100%; }
 <main class="map-scene" aria-label="从武汉出发，去曼谷见你">
 <svg id="atlas" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-label="真实世界地图，武汉至曼谷" role="group">
 <defs><radialGradient id="pinHead" cx="32%" cy="24%"><stop stop-color="#e8ac96"/><stop offset=".48" stop-color="#b76358"/><stop offset="1" stop-color="#723a37"/></radialGradient><filter id="pinShadow" x="-100%" y="-100%" width="300%" height="300%"><feDropShadow dx="1" dy="2" stdDeviation="1.3" flood-opacity=".28"/></filter></defs>
-<g id="world"><image href="asset-scene-light-484eb7edfc1b.webp" width="1600" height="900"/><path id="route-shadow" fill="none" stroke="#f7e9bd" stroke-width="3.5" opacity=".28"/><path id="route" fill="none" stroke="#947649" stroke-width="1.7" stroke-dasharray="4 5"/>
+<g id="world"><image href="asset-scene-light-484eb7edfc1b-fast.webp" width="1600" height="900"/><path id="route-shadow" fill="none" stroke="#f7e9bd" stroke-width="3.5" opacity=".28"/><path id="route" fill="none" stroke="#947649" stroke-width="1.7" stroke-dasharray="4 5"/>
 <g id="departure"><path d="M-4,-4L4,4M-4,4L4,-4" stroke="#665e48" stroke-width="1.5"/><text x="14" y="-9" class="city-caption">武汉 · 出发</text></g>
 <g id="bangkok" role="button" tabindex="0" aria-label="打开曼谷见面的回忆"><rect class="hit" x="-155" y="-34" width="185" height="64" fill="transparent"/><path d="M0,-12L0,0" stroke="#83715a" stroke-width="2"/><circle cy="-14" r="7" fill="url(#pinHead)" filter="url(#pinShadow)"/><g class="place-label"><path d="M-143,-25L-20,-26L-19,11L-144,12Z" fill="#f2e9d3" stroke="#c9b99a" stroke-width=".6"/><text x="-81" y="-9" text-anchor="middle">曼谷 · 见到你</text><text x="-81" y="4" text-anchor="middle" class="place-en">BANGKOK</text></g></g></g></svg>
 <div class="paper-heading"><p>这一站，去曼谷见你。</p><span>WUHAN → BANGKOK</span></div>
@@ -919,7 +919,7 @@ button,a { max-width:100%; }
  const dialog=document.createElement('dialog');dialog.id='slot';dialog.setAttribute('aria-label','复古爱心老虎机');
  dialog.innerHTML=`<p class="slot-heading">再试试手气。</p><button class="slot-close" aria-label="回到上一页">×</button>
  <div class="slot-art"><div class="slot-machine">
- <img decoding="async" loading="lazy" class="slot-body" src="asset-slot-machine-machine-demo-body.webp?v=a1e2360a8a" alt="粉红色复古 JACKPOT 机器" draggable="false">
+ <img decoding="async" loading="lazy" class="slot-body" src="asset-slot-machine-machine-demo-body-fast.webp?v=a1e2360a8a" alt="粉红色复古 JACKPOT 机器" draggable="false">
  <svg class="slot-crown" viewBox="0 0 100 65" aria-hidden="true"><path d="M14 49L7 15L32 33L49 7L67 33L93 15L86 49Z" fill="#c5a55b" stroke="#aa8845" stroke-width="2"/><path d="M18 56H82" stroke="#b69b5c" stroke-width="5"/><circle cx="49" cy="8" r="4" fill="#ddc886"/></svg>
  <svg class="slot-arch" viewBox="0 0 600 350" aria-hidden="true"><g fill="none" stroke="#e7c9a4" stroke-width="3"><path d="M33 270Q75 270 70 230Q42 210 43 241Q85 262 126 280M567 270Q525 270 530 230Q558 210 557 241Q515 262 474 280M125 290Q300 326 475 290"/><path d="M96 210l8-20 8 20 22 3-17 14 4 21-17-11-18 11 4-21-17-14ZM488 210l8-20 8 20 22 3-17 14 4 21-17-11-18 11 4-21-17-14Z"/></g><text x="300" y="235" text-anchor="middle" font-family="Georgia,serif" font-size="172" letter-spacing="-6" fill="#bb6351" stroke="#e3ad73" stroke-width="2">777</text></svg>
  ${windows.map((r,i)=>`<div class="slot-reel" style="left:${r.x/953*100}%;top:${r.y/1798*100}%;width:${r.w/953*100}%;height:${r.h/1798*100}%" aria-hidden="true"><div class="slot-reel-track">${symbols.map(color=>`<span class="slot-symbol"><img decoding="async" loading="lazy" src="asset-slot-machine-heart-${color}.png" alt=""></span>`).join('')}</div></div>`).join('')}
@@ -1376,10 +1376,17 @@ reducedMotion.addEventListener('change',()=>{if(boardingState==='tearing'||board
  modal();
  async function ready(){
   if(document.body)new MutationObserver(modal).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
-  // Do not reveal the cake page between DOM arrival and image decoding.
-  // A corrupt image must not deadlock navigation; asset recovery owns retries.
+  // Give the cake a brief chance to decode, but a stalled request must never
+  // trap the visitor behind the full-screen loading overlay.
   const critical=[...document.querySelectorAll('img[data-scene-critical]')];
-  await Promise.all(critical.map(img=>img.decode?img.decode().catch(()=>{}):Promise.resolve()));
+  if(critical.length){
+   let timer;
+   await Promise.race([
+    Promise.all(critical.map(img=>img.decode?img.decode().catch(()=>{}):Promise.resolve())),
+    new Promise(resolve=>{timer=setTimeout(resolve,600);})
+   ]);
+   clearTimeout(timer);
+  }
   send('loaded');
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ready,{once:true});else ready();

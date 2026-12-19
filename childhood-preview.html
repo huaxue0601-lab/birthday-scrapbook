@@ -665,13 +665,13 @@ button,a { max-width:100%; }
  <svg class="bunting" viewBox="0 0 240 55" aria-hidden="true"><path d="M0 3Q120 40 240 3" fill="none" stroke="#a99a82"/><path d="M15 7L35 12L22 32Z" fill="#af7064"/><path d="M57 17L77 21L65 42Z" fill="#c5ae70"/><path d="M101 24L121 25L110 48Z" fill="#8fa493"/><path d="M145 23L165 20L160 44Z" fill="#c7a2a0"/><path d="M190 14L210 10L205 34Z" fill="#d2bc86"/></svg>
  <div class="keepsake">
   <div class="phone-screen">
-   <img decoding="async" class="wallpaper" src="asset-scene-light-db9be9b52e51.webp" alt="" aria-hidden="true">
+   <img decoding="async" class="wallpaper" src="asset-scene-light-db9be9b52e51-fast.webp" alt="" aria-hidden="true">
    <div class="phone-shade" aria-hidden="true"></div>
    <div class="clock" aria-hidden="true"><span>12月20日</span><strong>00:00</strong></div>
    <figure class="collage" aria-label="把两半童年照片拼在一起">
-    <img decoding="async" class="assembled-photo" src="asset-scene-light-e03a53fdc432.webp" alt="两个人一起吹生日蜡烛的童年合影" width="1000" height="806">
-    <button class="photo-piece piece-left" data-piece="left" aria-label="把左半照片拖近另一半，也可点击拼合"><img decoding="async" src="asset-scene-light-e03a53fdc432.webp" alt="" draggable="false"></button>
-    <button class="photo-piece piece-right" data-piece="right" data-piece-side="right" aria-label="把右半照片拖近另一半，也可点击拼合"><img decoding="async" src="asset-scene-light-e03a53fdc432.webp" alt="" draggable="false"></button>
+    <img decoding="async" class="assembled-photo" src="asset-scene-light-e03a53fdc432-fast.webp" alt="两个人一起吹生日蜡烛的童年合影" width="1000" height="806">
+    <button class="photo-piece piece-left" data-piece="left" aria-label="把左半照片拖近另一半，也可点击拼合"><img decoding="async" src="asset-scene-light-e03a53fdc432-fast.webp" alt="" draggable="false"></button>
+    <button class="photo-piece piece-right" data-piece="right" data-piece-side="right" aria-label="把右半照片拖近另一半，也可点击拼合"><img decoding="async" src="asset-scene-light-e03a53fdc432-fast.webp" alt="" draggable="false"></button>
     <figcaption>小时候的我们</figcaption>
     <span class="collage-sticker" aria-hidden="true">LITTLE US</span>
     <svg class="collage-doodles" viewBox="0 0 500 440" aria-hidden="true"><g fill="none" stroke="#8064a3" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M24 87Q6 65 19 59Q29 55 33 67Q40 49 50 56Q65 68 24 87M440 46L448 26L451 47L471 51L451 57L447 77L442 58L424 53Z M21 260q-18 16 0 27q18 11 1 24M462 289q24 -10 18 -26q-4 -17 -21 -8q-13 9 3 18 M102 381Q247 410 390 376 M79 378l-14 -7m19 1l-3 -16M408 376l14 -10m-18 4l3 -19"/><path d="M354 62Q396 79 415 115m-17 -10l17 10l-2 -20"/></g></svg>
@@ -781,10 +781,17 @@ button,a { max-width:100%; }
  modal();
  async function ready(){
   if(document.body)new MutationObserver(modal).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
-  // Do not reveal the cake page between DOM arrival and image decoding.
-  // A corrupt image must not deadlock navigation; asset recovery owns retries.
+  // Give the cake a brief chance to decode, but a stalled request must never
+  // trap the visitor behind the full-screen loading overlay.
   const critical=[...document.querySelectorAll('img[data-scene-critical]')];
-  await Promise.all(critical.map(img=>img.decode?img.decode().catch(()=>{}):Promise.resolve()));
+  if(critical.length){
+   let timer;
+   await Promise.race([
+    Promise.all(critical.map(img=>img.decode?img.decode().catch(()=>{}):Promise.resolve())),
+    new Promise(resolve=>{timer=setTimeout(resolve,600);})
+   ]);
+   clearTimeout(timer);
+  }
   send('loaded');
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ready,{once:true});else ready();

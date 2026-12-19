@@ -17,13 +17,11 @@
   if(records.has(index))return records.get(index);
   const frame=document.createElement('iframe');frame.className='journey-frame';frame.title=scenes[index].title;frame.hidden=true;frame.inert=true;
   const item={frame,ready:scenes[index].file==='film-preview.html',modal:false,advanced:false};
-  item.resourcesLoaded=new Promise(resolve=>frame.addEventListener('load',async()=>{
-   const art=frame.contentDocument?.querySelector('img[data-scene-critical]');
-   if(art?.decode)await art.decode().catch(()=>{});
+  item.resourcesLoaded=new Promise(resolve=>frame.addEventListener('load',()=>{
    item.resolveLoaded();resolve();
   },{once:true}));
   item.loaded=new Promise(resolve=>{item.resolveLoaded=resolve;});records.set(index,item);const embedded=index===0?document.getElementById('opening-document')?.textContent:null;
-  if(embedded){try{frame.srcdoc=JSON.parse(embedded);}catch{frame.src=scenes[index].file+'?v='+(scenes[index].version||'audio-20261215');}}else frame.src=scenes[index].file+'?v='+(scenes[index].version||'audio-20261215');host.append(frame);return item;
+  if(embedded){try{frame.srcdoc=JSON.parse(embedded);}catch{frame.src=scenes[index].file+'?v=speed-20261219';}}else frame.src=scenes[index].file+'?v=speed-20261219';host.append(frame);return item;
  }
  // Prepare only one chapter ahead after the visible page becomes usable.
  // Hidden prepared frames never prepare more frames, so first load stays bounded.
@@ -31,7 +29,8 @@
   clearTimeout(prepareTimer);
   const index=current,token=navigation;
   if(index<0||index+1>=scenes.length||records.has(index+1))return;
-  records.get(index).resourcesLoaded.then(()=>{
+  // An optional slow image must not postpone the next chapter indefinitely.
+  records.get(index).loaded.then(()=>{
    if(token!==navigation||index!==current||document.hidden)return;
    prepareTimer=setTimeout(()=>{
    if(token!==navigation||index!==current||pendingIndex!==null||document.hidden)return;
@@ -77,9 +76,9 @@
   if(event.data.type==='complete'){
    item.ready=true;
    // A developed photo is an intentional milestone. Prepare its cake scene
-   // while accessories are chosen, after this page's own images finish.
+   // while accessories are chosen, without waiting for hidden accessory images.
    if(index===current&&scenes[index].file==='camera-preview.html'){
-    item.resourcesLoaded.then(()=>{if(current===index)record(index+1);});
+    item.loaded.then(()=>{if(current===index)record(index+1);});
    }
    if(index===0&&current===0&&!item.advanced){item.advanced=true;show(1);return;}
   }else if(event.data.type==='modal')item.modal=Boolean(event.data.open);
