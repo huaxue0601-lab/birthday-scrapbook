@@ -21,7 +21,7 @@
    item.resolveLoaded();resolve();
   },{once:true}));
   item.loaded=new Promise(resolve=>{item.resolveLoaded=resolve;});records.set(index,item);const embedded=index===0?document.getElementById('opening-document')?.textContent:null;
-  if(embedded){try{frame.srcdoc=JSON.parse(embedded);}catch{frame.src=scenes[index].file+'?v=speed-20261219';}}else frame.src=scenes[index].file+'?v=speed-20261219';host.append(frame);return item;
+  if(embedded){try{frame.srcdoc=JSON.parse(embedded);}catch{frame.src=scenes[index].file+'?v=media-20261219b';}}else frame.src=scenes[index].file+'?v=media-20261219b';host.append(frame);return item;
  }
  // Prepare only one chapter ahead after the visible page becomes usable.
  // Hidden prepared frames never prepare more frames, so first load stays bounded.
@@ -57,6 +57,7 @@
   globalThis.BirthdaySound?.stop();loading.hidden=true;pendingIndex=null;
   for(const [key,other] of records){other.frame.hidden=key!==index;other.frame.inert=key!==index;}
   current=index;previous.disabled=next.disabled=false;navigationState();status.textContent=scenes[index].title;
+  if(index===0)globalThis.BirthdaySound?.prepareMusic?.();
   if(scenes[index].file==='toast-preview.html'&&person)item.frame.contentWindow.postMessage({type:'journey:person',person},location.origin);
   item.frame.contentWindow.postMessage({type:'journey:activate'},location.origin);
   prepareNext();

@@ -39,6 +39,12 @@
    music.addEventListener('pause',()=>{musicPlaying=false;label();});
    document.body.append(music);return music;
   }
+  function prepareMusic(){
+   if(muted||document.hidden||music)return;
+   // Start filling the music buffer once the opening is visible, before the
+   // first tap. No autoplay, AudioContext, or foley downloads are needed here.
+   const player=ensureMusic();player.preload='auto';player.load();
+  }
   function pauseMusic(){
    musicAttempt++;musicStarting=false;musicPlaying=false;
    music?.pause();mediaPrimer?.pause();label();
@@ -107,7 +113,9 @@
    if(loads.has(name))return loads.get(name);
    // Serial, low-priority fetches avoid competing with photos and scene HTML.
    const job=queue.then(async()=>{
-    if(networkBusy||muted||document.hidden)return null;
+    // Recorded foley has an immediate synthesized fallback. Give an unstarted
+    // soundtrack the available connection instead of queueing extra requests.
+    if(networkBusy||musicStarting&&!musicPlaying||muted||document.hidden)return null;
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),5000);foleyRequests.add(controller);
     try{const response=await fetch(clips[name],{signal:controller.signal,priority:'low'});if(!response.ok)throw Error('audio');
      const bytes=await response.arrayBuffer();const buffer=await new Promise((resolve,reject)=>ctx.decodeAudioData(bytes,resolve,reject));buffers.set(name,buffer);return buffer;
@@ -193,7 +201,7 @@
     default:rustle(.14,.17,1000);
    }}catch{/* Sound must never break a gesture or animation. */}
   }
-  window.BirthdaySound={play,unlock,stop,warm,end,flight,prioritizeScene};
+  window.BirthdaySound={play,unlock,stop,warm,end,flight,prioritizeScene,prepareMusic};
   function label(){
    if(!button)return;
    const running=!muted&&ctx?.state==='running';

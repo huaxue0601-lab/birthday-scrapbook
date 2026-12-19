@@ -2,9 +2,9 @@
  const viewport=document.getElementById('viewport'),gestureArea=document.getElementById('film-assembly'),track=document.getElementById('track'),input=document.getElementById('file'),status=document.getElementById('status'),previous=document.getElementById('previous'),next=document.getElementById('next'),progress=document.getElementById('progress'),captions=document.getElementById('caption-track');
  let extension=0,width=1,start=null,suppressClick=false,active=null,complete=false,paintFrame=0,pendingValue=null,viewportWidth=0,lastPercent=-1,clickReset=0,motionFrame=0,motionTarget=null;
  const memories=[
-  {src:'asset-personal-memories-film-01.webp?v=6a937fd4d9',thumb:'asset-personal-memories-film-01-crop.webp?v=d6823632a0'},
-  {src:'asset-personal-memories-film-02.webp?v=7eb58df79f',thumb:'asset-personal-memories-film-02-crop.webp?v=9719d16109'},
-  {src:'asset-personal-memories-film-03.webp?v=c12b71cdfa',thumb:'asset-personal-memories-film-03-crop.webp?v=a5c6df3419'}
+  {src:'asset-personal-memories-film-01.webp?v=6a937fd4d9',thumb:'asset-personal-memories-film-01-crop.webp?v=d6823632a0',preview:'asset-photo-film-01-preview.webp'},
+  {src:'asset-personal-memories-film-02.webp?v=7eb58df79f',thumb:'asset-personal-memories-film-02-crop.webp?v=9719d16109',preview:'asset-photo-film-02-preview.webp'},
+  {src:'asset-personal-memories-film-03.webp?v=c12b71cdfa',thumb:'asset-personal-memories-film-03-crop.webp?v=a5c6df3419',preview:'asset-photo-film-03-preview.webp'}
  ];
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const photoURLs=new Map(),photoButtons=[];
@@ -75,7 +75,7 @@
    b.style.cssText=`left:${(w.x-2)/g.width*100}%;top:${(w.y-2)/g.height*100}%;width:${(w.width+4)/g.width*100}%;height:${(w.height+4)/g.height*100}%`;
    const photo=memories[2-i];
    b.innerHTML=`<img src="${photo.thumb}" alt="${String(3-i).padStart(2,'0')}" draggable="false" decoding="async">`;
-   b.addEventListener('click',e=>{if(suppressClick){e.preventDefault();return;}window.openMemoryPhoto(photo.src,`0${3-i}`);});
+   b.addEventListener('click',e=>{if(suppressClick){e.preventDefault();return;}window.openMemoryPhoto(photo.src,`0${3-i}`,photo.preview);});
    track.prepend(b);photoButtons.push(b);
    const caption=document.createElement('p');caption.className='film-caption';caption.dataset.slot=3-i;caption.style.left=b.style.left;caption.style.width=b.style.width;caption.textContent=String(3-i).padStart(2,'0');captions.append(caption);
   });render(extension);
