@@ -13,28 +13,39 @@
  const host=document.getElementById('journey'),previous=document.getElementById('journey-previous'),next=document.getElementById('journey-next'),status=document.getElementById('journey-status'),loading=document.getElementById('journey-loading'),retry=document.getElementById('journey-retry'),loadingCopy=document.getElementById('journey-loading-copy');
  const records=new Map();let current=-1,navigation=0,departing=false,person=null,pendingIndex=null,prepareTimer=0;
  const startupRetry=document.getElementById('startup-retry');if(startupRetry)startupRetry.hidden=true;
- function record(index){
+ function record(index,attempt=0){
   if(records.has(index))return records.get(index);
   const frame=document.createElement('iframe');frame.className='journey-frame';frame.title=scenes[index].title;frame.hidden=true;frame.inert=true;
-  const item={frame,ready:scenes[index].file==='film-preview.html',modal:false,advanced:false};
+  const item={frame,attempt,ready:scenes[index].file==='film-preview.html',modal:false,advanced:false};
   item.resourcesLoaded=new Promise(resolve=>frame.addEventListener('load',()=>{
-   item.resolveLoaded();resolve();
+   resolve(); // A network-error document can also fire load; wait for the scene handshake.
   },{once:true}));
   item.loaded=new Promise(resolve=>{item.resolveLoaded=resolve;});records.set(index,item);const embedded=index===0?document.getElementById('opening-document')?.textContent:null;
-  if(embedded){try{frame.srcdoc=JSON.parse(embedded);}catch{frame.src=scenes[index].file+'?v=media-20261219b';}}else frame.src=scenes[index].file+'?v=media-20261219b';host.append(frame);return item;
+  const version=scenes[index].file==='film-preview.html'?'film-20261219c':'media-20261219b';
+  const url=scenes[index].file+'?v='+version+(attempt?'&retry='+Date.now():'');
+  if(embedded){try{frame.srcdoc=JSON.parse(embedded);}catch{frame.src=url;}}else frame.src=url;host.append(frame);return item;
  }
- // Prepare only one chapter ahead after the visible page becomes usable.
- // Hidden prepared frames never prepare more frames, so first load stays bounded.
+ // Normally prepare one chapter ahead. The short toast needs a special runway:
+ // once it is ready during the camera chapter, prepare the film as well.
+ function prepareFilm(){
+  if(document.hidden||pendingIndex!==null||current!==2&&current!==3)return;
+  const toast=records.get(3);if(!toast)return;
+  toast.loaded.then(()=>{
+   if(!document.hidden&&pendingIndex===null&&(current===2||current===3))record(4);
+  });
+ }
+ // Hidden pages cannot cascade through the rest of the story.
  function prepareNext(){
   clearTimeout(prepareTimer);
   const index=current,token=navigation;
+  prepareFilm();
   if(index<0||index+1>=scenes.length||records.has(index+1))return;
   // An optional slow image must not postpone the next chapter indefinitely.
   records.get(index).loaded.then(()=>{
    if(token!==navigation||index!==current||document.hidden)return;
    prepareTimer=setTimeout(()=>{
    if(token!==navigation||index!==current||pendingIndex!==null||document.hidden)return;
-   record(index+1);
+   record(index+1);prepareFilm();
    },350);
   });
  }
@@ -43,15 +54,21 @@
   previous.hidden=current<=0||item.modal;next.hidden=!item.ready||current===0||item.modal;
   next.textContent=current===scenes.length-1?'回到开场 ↻':scenes[current].file==='film-preview.html'?'去曼谷见你 →':scenes[current].nextLabel||'继续 →';document.body.classList.toggle('toast-scene',scenes[current].file==='toast-preview.html');
  }
- async function show(index){
+ async function show(index,attempt=0){
   if(index<0||index>=scenes.length)return;
   if(index===0&&records.get(0)?.ready){records.get(0).frame.remove();records.delete(0);}
   clearTimeout(prepareTimer);
   globalThis.BirthdaySound?.prioritizeScene?.(true);
-  const token=++navigation,item=record(index);pendingIndex=index;previous.disabled=next.disabled=true;
+  const token=++navigation,item=record(index,attempt);pendingIndex=index;previous.disabled=current<0;next.disabled=true;
   loading.hidden=false;retry.hidden=true;loadingCopy.textContent='正在翻开下一页……';
   // DOM readiness is enough: hidden dialogs may still be downloading large artwork.
-  const delayed=setTimeout(()=>{if(token!==navigation)return;loadingCopy.textContent='加载有点慢，请再试一次。';retry.hidden=false;previous.disabled=current<0;},12000);
+  const delayed=setTimeout(()=>{
+   if(token!==navigation)return;
+   if(item.attempt===0){
+    item.frame.remove();records.delete(index);show(index,1);return;
+   }
+   loadingCopy.textContent='这一页暂时没连上，点一下重新打开。';retry.hidden=false;previous.disabled=current<0;
+  },12000);
   await item.loaded;clearTimeout(delayed);if(token!==navigation)return;
   globalThis.BirthdaySound?.prioritizeScene?.(false);
   globalThis.BirthdaySound?.stop();loading.hidden=true;pendingIndex=null;
@@ -79,14 +96,14 @@
    // A developed photo is an intentional milestone. Prepare its cake scene
    // while accessories are chosen, without waiting for hidden accessory images.
    if(index===current&&scenes[index].file==='camera-preview.html'){
-    item.loaded.then(()=>{if(current===index)record(index+1);});
+    item.loaded.then(()=>{if(current===index){record(index+1);prepareFilm();}});
    }
    if(index===0&&current===0&&!item.advanced){item.advanced=true;show(1);return;}
   }else if(event.data.type==='modal')item.modal=Boolean(event.data.open);
   else if(event.data.type==='departed'&&index===current&&departing){departing=false;person=event.data.person;show(current+1);return;}
   if(index===current)navigationState();
  });
- retry.addEventListener('click',()=>{if(pendingIndex===null)return;const index=pendingIndex;records.get(index)?.frame.remove();records.delete(index);show(index);});
+ retry.addEventListener('click',()=>{if(pendingIndex===null)return;const index=pendingIndex;records.get(index)?.frame.remove();records.delete(index);show(index,1);});
  previous.addEventListener('click',()=>show(pendingIndex!==null?current:current-1));
  next.addEventListener('click',()=>{
   if(departing)return;

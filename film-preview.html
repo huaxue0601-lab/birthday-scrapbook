@@ -15,6 +15,7 @@ button{font:inherit;color:inherit}button:focus-visible,.viewport:focus-visible{o
 h1{position:absolute;left:6%;top:7%;font-size:clamp(25px,2.5vw,36px);font-weight:400;letter-spacing:3px;margin:0;transform:rotate(-1deg)}
 .caption{position:absolute;left:6%;top:17%;font-size:20px;line-height:1.7;letter-spacing:1px;margin:0}
 /* One shared height keeps the strip inside the cylinder's rims at every viewport size. */
+:root{--film-height:120px;--film-width:430px;--leader-width:80px}
 .film-assembly{--cartridge-width:calc(var(--film-height)*1.5*708/1252);position:absolute;left:5%;right:5%;top:34%;height:calc(var(--film-height)*1.5)}
 .cartridge{position:absolute;left:0;top:0;width:var(--cartridge-width);z-index:3;pointer-events:none;filter:drop-shadow(2px 4px 2px #51433226)}
 .viewport{position:absolute;left:calc(var(--cartridge-width)*.88);right:0;top:calc(var(--film-height)*.29);height:var(--film-height);overflow:hidden;touch-action:none;cursor:grab}
@@ -814,7 +815,7 @@ button,a { max-width:100%; }
   const id=start?.id;start=null;if(id!==undefined&&gestureArea.hasPointerCapture(id))gestureArea.releasePointerCapture(id);viewport.classList.remove('dragging');viewportWidth=viewport.clientWidth;render(fraction*width);
  }
  fit();addEventListener('resize',fit);
- addEventListener('message',event=>{if(event.source===parent&&event.origin===location.origin&&event.data?.type==='journey:activate')fit();});
+ addEventListener('message',event=>{if(event.source===parent&&event.origin===location.origin&&event.data?.type==='journey:activate'){fit();requestAnimationFrame(fit);}});
  Promise.resolve({
   "width": 3421,
   "height": 955,

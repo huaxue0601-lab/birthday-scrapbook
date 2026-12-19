@@ -44,7 +44,7 @@
   const id=start?.id;start=null;if(id!==undefined&&gestureArea.hasPointerCapture(id))gestureArea.releasePointerCapture(id);viewport.classList.remove('dragging');viewportWidth=viewport.clientWidth;render(fraction*width);
  }
  fit();addEventListener('resize',fit);
- addEventListener('message',event=>{if(event.source===parent&&event.origin===location.origin&&event.data?.type==='journey:activate')fit();});
+ addEventListener('message',event=>{if(event.source===parent&&event.origin===location.origin&&event.data?.type==='journey:activate'){fit();requestAnimationFrame(fit);}});
  Promise.resolve({
   "width": 3421,
   "height": 955,
